@@ -54,6 +54,9 @@ def run() -> int:
     try:
         from pymobiledevice3.__main__ import main
 
+        from . import signing
+
+        signing.secure()
         return main() or 0
     except Exception:
         # Bez tego program okienkowy pokazuje okno błędu zamiast zapisać go w logu.

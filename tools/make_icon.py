@@ -1,4 +1,4 @@
-"""Rysuje ikonę programu: icablemirror/icon.bmp i icon.ico. Uruchamiać po zmianie znaku."""
+"""Rysuje ikonę programu: icablemirror/icon.bmp, icon.ico i obrazki paczki sklepowej. Uruchamiać po zmianie znaku."""
 
 import io
 import struct
@@ -40,3 +40,7 @@ for size, data in zip(sizes, images):
     offset += len(data)
 (OUT / "icon.ico").write_bytes(directory + b"".join(images))
 pygame.image.save(draw(128), OUT / "icon.bmp")  # BMP wczyta się bez SDL_image i jej kodeków
+
+STORE = OUT.parent / "store" / "assets"
+for name, size in (("StoreLogo", 50), ("Square44x44Logo", 44), ("Square150x150Logo", 150)):
+    (STORE / f"{name}.png").write_bytes(png(size))

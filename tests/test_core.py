@@ -1,6 +1,8 @@
+import asyncio
 import io
 import logging
 import os
+import plistlib
 import re
 import subprocess
 import sys
@@ -12,9 +14,10 @@ from unittest import mock
 
 import pygame
 from pymobiledevice3.lockdown import UsbmuxLockdownClient
+from pymobiledevice3.restore import tss
 from pymobiledevice3.services.amfi import AmfiService
 
-from icablemirror import audio, backend, diagnostics, engine, failures, screenshot
+from icablemirror import audio, backend, diagnostics, engine, failures, screenshot, signing
 from icablemirror.app import App
 from icablemirror.clipboard import Result, parse
 from icablemirror.geometry import HID_MAX, effective_rotation, fit, snap, to_touch
@@ -172,6 +175,20 @@ class EngineTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("stubs", result.stdout)
+
+
+class SigningTest(unittest.TestCase):
+    def test_phone_identifier_is_sent_to_apple_encrypted(self):
+        """Pilnuje też, że aktualizacja biblioteki nie ominęła podstawionego połączenia."""
+        answer = b"STATUS=0&MESSAGE=SUCCESS&REQUEST_STRING=" + plistlib.dumps({"ApImg4Ticket": b"x"})
+        with (
+            mock.patch.object(tss, "TSS_CONTROLLER_ACTION_URL"), mock.patch.object(tss, "requests"),
+            mock.patch.object(signing.requests, "post", return_value=mock.Mock(content=answer)) as post,
+        ):
+            signing.secure()
+            asyncio.run(tss.TSSRequest().send_receive())
+        self.assertTrue(post.call_args[0][0].startswith("https://gs.apple.com/"))
+        self.assertEqual(post.call_args[1]["verify"], str(signing.ROOT_CERTIFICATE))
 
 
 class SettingsTest(unittest.TestCase):

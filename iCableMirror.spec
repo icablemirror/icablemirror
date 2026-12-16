@@ -48,7 +48,8 @@ UNUSED_PYGAME = {f"pygame.{name}" for name in ("mixer", "mixer_music", "imageext
 PYGAME_LIBRARIES = {"sdl2.dll", "sdl2_ttf.dll", "freetype.dll"}
 REPLACED = {"pytun_pmd3"}  # zamiast niej folder stubs
 
-datas, binaries, hiddenimports = [("icablemirror/icon.bmp", "icablemirror")], [], []
+datas, binaries, hiddenimports = [], [], []
+datas += [(f"icablemirror/{name}", "icablemirror") for name in ("icon.bmp", "apple-root-ca.pem")]
 # Pakiety ładowane dynamicznie: polecenia CLI, zasoby podglądu i biblioteki natywne tunelu.
 for package in ("pymobiledevice3", "developer_disk_image", "qh3", "sslpsk_pmd3", "typer_injector"):
     d, b, h = collect_all(package)
