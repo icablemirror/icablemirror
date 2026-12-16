@@ -434,5 +434,109 @@
   "t_shot": {
     "pl": "Zapisano w folderze Obrazy",
     "en": "Saved to your Pictures folder"
+  },
+  "policy_link": {
+    "pl": "Prywatność",
+    "en": "Privacy"
+  },
+  "policy_link_path": {
+    "pl": "privacy.html",
+    "en": "privacy-en.html"
+  },
+  "policy_home": {
+    "pl": "./",
+    "en": "en.html"
+  },
+  "policy_path": {
+    "pl": "privacy.html",
+    "en": "privacy-en.html"
+  },
+  "policy_other": {
+    "pl": "privacy-en.html",
+    "en": "privacy.html"
+  },
+  "policy_other_lang": {
+    "pl": "en",
+    "en": "pl"
+  },
+  "policy_other_name": {
+    "pl": "English",
+    "en": "Polski"
+  },
+  "policy_title": {
+    "pl": "Polityka prywatności",
+    "en": "Privacy policy"
+  },
+  "policy_lead": {
+    "pl": "iCableMirror nie zbiera Twoich danych. Nie ma kont, reklam ani statystyk, a twórca programu niczego od Ciebie nie otrzymuje.",
+    "en": "iCableMirror does not collect your data. It has no accounts, ads or analytics, and its author receives nothing from you."
+  },
+  "policy_date": {
+    "pl": "Obowiązuje od 16 grudnia 2026. Opisuje program od wersji 2.1.1 i stronę icablemirror.web.app.",
+    "en": "Effective 16 December 2026. Covers the program from version 2.1.1 and the website icablemirror.web.app."
+  },
+  "policy_phone": {
+    "pl": "Obraz, dźwięk i sterowanie",
+    "en": "Picture, sound and control"
+  },
+  "policy_phone_text": {
+    "pl": "Obraz i dźwięk z iPhone’a idą kablem USB do Twojego komputera i tylko tam są odtwarzane. Program ich nie nagrywa i nigdzie nie wysyła. Kliknięcia i wpisywany tekst trafiają tylko do telefonu. Schowek telefonu program odczytuje wyłącznie wtedy, gdy o to poprosisz, i kopiuje go do schowka Windows.",
+    "en": "The picture and sound from your iPhone travel over the USB cable to your computer and are played only there. The program does not record them or send them anywhere. Your clicks and typed text go only to the phone. The phone’s clipboard is read only when you ask for it, and is copied to the Windows clipboard."
+  },
+  "policy_net": {
+    "pl": "Kiedy program łączy się z internetem",
+    "en": "When the program uses the internet"
+  },
+  "policy_net_text": {
+    "pl": "Tylko po to, żeby przygotować iPhone’a do wyświetlania ekranu. Łączy się wtedy z dwoma serwerami:",
+    "en": "Only to prepare the iPhone for showing its screen. It then contacts two servers:"
+  },
+  "policy_github": {
+    "pl": "<b>GitHub</b>: pobiera pliki deweloperskie Apple potrzebne do podglądu ekranu. Nie wysyła przy tym danych o telefonie.",
+    "en": "<b>GitHub</b>: it downloads Apple’s developer files needed to show the screen. No data about the phone is sent."
+  },
+  "policy_apple": {
+    "pl": "<b>Apple</b>: wysyła szyfrowanym połączeniem identyfikatory urządzenia i jego układu oraz jednorazowy kod, a Apple odsyła zgodę na użycie tych plików na Twoim telefonie. Nie ma tam Twojego imienia, konta Apple ani treści z telefonu.",
+    "en": "<b>Apple</b>: over an encrypted connection it sends the identifiers of the device and its chip with a one-time code, and Apple returns permission to use those files on your phone. Your name, Apple Account and the phone’s content are not included."
+  },
+  "policy_net_end": {
+    "pl": "Jak przy każdym połączeniu, oba serwery widzą Twój adres IP. Dalej obowiązują <a href=\"https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\">zasady GitHuba</a> i <a href=\"https://www.apple.com/legal/privacy/pl/\">zasady Apple</a>.",
+    "en": "As with any connection, both servers see your IP address. From there, <a href=\"https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement\">GitHub’s policy</a> and <a href=\"https://www.apple.com/legal/privacy/en-ww/\">Apple’s policy</a> apply."
+  },
+  "policy_files": {
+    "pl": "Co zostaje na komputerze",
+    "en": "What stays on your computer"
+  },
+  "policy_settings": {
+    "pl": "<b>Ustawienia i dzienniki</b> w folderze <code>%LOCALAPPDATA%\\iCableMirror</code>: rozmiar okna, dźwięk, przebieg połączenia i błędy. Dzienniki mogą zawierać nazwę komputera. Nie zapisują ekranu, schowka ani wpisywanego tekstu.",
+    "en": "<b>Settings and logs</b> in <code>%LOCALAPPDATA%\\iCableMirror</code>: window size, sound, connection steps and errors. Logs may contain your computer’s name. They do not record the screen, the clipboard or typed text."
+  },
+  "policy_shots": {
+    "pl": "<b>Zrzuty ekranu</b>, które robisz, w folderze <code>Obrazy\\iCableMirror</code>. Jeśli OneDrive kopiuje Twoje Obrazy do chmury, skopiuje też te zrzuty.",
+    "en": "<b>Screenshots</b> you take, in <code>Pictures\\iCableMirror</code>. If OneDrive backs up your Pictures, it will back up these screenshots too."
+  },
+  "policy_cache": {
+    "pl": "<b>Pliki przygotowujące telefon</b> w folderze <code>%USERPROFILE%\\.pymobiledevice3</code>. Mogą być tam też klucze sparowania komputera z telefonem.",
+    "en": "<b>Phone preparation files</b> in <code>%USERPROFILE%\\.pymobiledevice3</code>. The keys that pair the computer with the phone may be stored there too."
+  },
+  "policy_delete": {
+    "pl": "Żeby wszystko usunąć, skasuj te trzy foldery. Z ostatniego korzystają też inne programy oparte na pymobiledevice3, jeśli je masz.",
+    "en": "To remove everything, delete these three folders. The last one is shared with other programs based on pymobiledevice3, if you have any."
+  },
+  "policy_site": {
+    "pl": "Ta strona",
+    "en": "This website"
+  },
+  "policy_site_text": {
+    "pl": "Strona nie używa ciasteczek, reklam ani narzędzi śledzących. Jest na serwerach Google (Firebase Hosting), które do jej działania i ochrony <a href=\"https://firebase.google.com/support/privacy\">przetwarzają adresy IP odwiedzających</a>. Program pobiera się z GitHuba.",
+    "en": "The website uses no cookies, ads or tracking tools. It runs on Google servers (Firebase Hosting), which <a href=\"https://firebase.google.com/support/privacy\">process visitors’ IP addresses</a> to run and protect it. The program is downloaded from GitHub."
+  },
+  "policy_contact": {
+    "pl": "Pytania i zmiany",
+    "en": "Questions and changes"
+  },
+  "policy_contact_text": {
+    "pl": "Pytania zadasz na <a href=\"{{REPO}}/issues\">stronie zgłoszeń projektu</a>. Jest publiczna, więc nie wpisuj tam prywatnych danych. Jeśli te zasady się zmienią, nowa wersja pojawi się tutaj z nową datą. Kod programu jest <a href=\"{{REPO}}\">otwarty</a>, więc każdy może to wszystko sprawdzić.",
+    "en": "Ask on the <a href=\"{{REPO}}/issues\">project’s issues page</a>. It is public, so do not post private data there. If this policy changes, the new version will appear here with a new date. The program’s code is <a href=\"{{REPO}}\">open</a>, so anyone can check all of this."
   }
 }

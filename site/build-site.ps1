@@ -29,13 +29,17 @@ $values = @{
     PMD3 = (Get-Item $pmd3).Name
     VERSION = $version
 }
-$template = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'template.html'))
 $strings = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'strings.json')) | ConvertFrom-Json
-foreach ($page in @{ pl = 'index.html'; en = 'en.html' }.GetEnumerator()) {
-    $html = $template
-    foreach ($entry in $strings.PSObject.Properties) { $html = $html.Replace("[[$($entry.Name)]]", $entry.Value.($page.Key)) }
+$pages = @(
+    @('template.html', 'pl', 'index.html'), @('template.html', 'en', 'en.html'),
+    @('privacy.html', 'pl', 'privacy.html'), @('privacy.html', 'en', 'privacy-en.html')
+)
+foreach ($page in $pages) {
+    $source, $language, $name = $page
+    $html = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $source))
+    foreach ($entry in $strings.PSObject.Properties) { $html = $html.Replace("[[$($entry.Name)]]", $entry.Value.$language) }
     foreach ($key in $values.Keys) { $html = $html.Replace("{{$key}}", $values[$key]) }
-    if ($html -match '\[\[\w+\]\]|\{\{\w+\}\}') { throw "Brak tekstu dla $($Matches[0]) w $($page.Value)" }
-    [IO.File]::WriteAllText((Join-Path $out $page.Value), $html)
+    if ($html -match '\[\[\w+\]\]|\{\{\w+\}\}') { throw "Brak tekstu dla $($Matches[0]) w $name" }
+    [IO.File]::WriteAllText((Join-Path $out $name), $html)
 }
 "Gotowe: $out"
