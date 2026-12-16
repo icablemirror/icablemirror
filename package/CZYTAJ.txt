@@ -1,0 +1,34 @@
+﻿iCableMirror: ekran iPhone'a w oknie Windows
+
+URUCHOMIENIE
+1. Rozpakuj cały folder. Nie uruchamiaj programu z wnętrza pliku zip.
+2. Podłącz iPhone'a kablem USB, odblokuj go i wybierz "Zaufaj temu komputerowi".
+3. Uruchom iCableMirror.exe.
+
+WYMAGANIA
+- iPhone z iOS 27 lub nowszym i włączonym trybem dewelopera
+  (Ustawienia > Prywatność i ochrona > Tryb dewelopera).
+  Bez niego program nie pokaże obrazu. Nie widzisz tej opcji? Podłącz telefon
+  i uruchom iCableMirror.exe: program ją odsłoni.
+- Windows 10 lub 11, 64-bit
+- Apple Devices z Microsoft Store
+- internet przy pierwszym uruchomieniu i po restarcie telefonu
+
+STEROWANIE
+Lewy przycisk, rolka    dotyk, przewijanie
+Prawy przycisk          ekran główny
+Alt+S                   przełącznik aplikacji
+Alt+C                   pobranie skopiowanego tekstu z iPhone'a
+Alt+A                   dźwięk na komputerze: włącz, wyłącz
+Alt+P, Alt+góra/dół     blokada, głośność
+F11, F12                pełny ekran, zrzut ekranu
+Alt+Q                   zakończenie
+
+KOŃCZENIE
+Najpierw zamknij okno programu, potem odłącz kabel. Inaczej iPhone może dalej
+pokazywać ikonę udostępniania ekranu.
+
+PROBLEMY
+Uruchom show-logs.bat i zajrzyj do app.log.
+
+Licencja GPL-3.0 (LICENSE.txt). Program działa bez gwarancji.

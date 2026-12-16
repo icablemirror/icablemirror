@@ -1,0 +1,46 @@
+"""Komunikaty programu: polskie w polskim Windows, w pozostałych angielskie."""
+
+from __future__ import annotations
+
+import ctypes
+
+_POLISH = 0x15  # podstawowy identyfikator języka w LANGID
+
+ENGLISH = {
+    "Usługa Apple nie działa. Naciśnij Enter, aby otworzyć Apple Devices": "The Apple service is not running. Press Enter to open Apple Devices",
+    "Usługa Apple nie działa. Uruchom iTunes": "The Apple service is not running. Start iTunes",
+    "Brak Apple Devices. Naciśnij Enter, aby otworzyć stronę w Microsoft Store": "Apple Devices is not installed. Press Enter to open its Microsoft Store page",
+    "Windows widzi iPhone'a, ale brakuje sterownika Apple. Podłącz telefon ponownie": "Windows sees the iPhone, but the Apple driver is missing. Reconnect the phone",
+    "Szukam iPhone'a...": "Looking for an iPhone...",
+    "Podłącz iPhone'a kablem USB": "Connect your iPhone with a USB cable",
+    "Przygotowuję iPhone'a...": "Preparing your iPhone...",
+    "Łączę z ekranem...": "Connecting to the screen...",
+    "Błąd połączenia, ponawiam...": "Connection error, retrying...",
+    "Utracono połączenie, ponawiam...": "Connection lost, retrying...",
+    "Przygotowanie trwa zbyt długo, ponawiam...": "Preparation is taking too long, retrying...",
+    "Włącz tryb dewelopera na iPhonie: Ustawienia > Prywatność i ochrona > Tryb dewelopera": "Turn on Developer Mode on your iPhone: Settings > Privacy & Security > Developer Mode",
+    "Zamknij Aparat lub Dyktafon na iPhonie": "Close Camera or Voice Memos on your iPhone",
+    "Odblokuj iPhone'a i wybierz Zaufaj": "Unlock your iPhone and tap Trust",
+    "Odblokuj iPhone'a": "Unlock your iPhone",
+    "Wymagany jest iOS 27 lub nowszy": "iOS 27 or later is required",
+    "Skopiowano z iPhone'a": "Copied from iPhone",
+    "Obsługiwany jest tylko tekst": "Only text is supported",
+    "Schowek iPhone'a jest pusty": "The iPhone clipboard is empty",
+    "Dźwięk włączony": "Sound on",
+    "Dźwięk wyłączony": "Sound off",
+    "Okno zawsze na wierzchu": "Window always on top",
+    "Okno nie jest już na wierzchu": "Window no longer on top",
+    "Zapisano w folderze Obrazy": "Saved to your Pictures folder",
+    "Nie udało się pobrać schowka": "Could not get the clipboard",
+}
+
+
+def is_polish() -> bool:
+    return ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == _POLISH
+
+
+_polish = is_polish()
+
+
+def tr(text: str) -> str:
+    return text if _polish else ENGLISH[text]

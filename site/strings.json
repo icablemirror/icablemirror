@@ -1,0 +1,430 @@
+{
+  "lang": {
+    "pl": "pl",
+    "en": "en"
+  },
+  "other_page": {
+    "pl": "en.html",
+    "en": "index.html"
+  },
+  "other_lang": {
+    "pl": "en",
+    "en": "pl"
+  },
+  "other_name": {
+    "pl": "English",
+    "en": "Polski"
+  },
+  "title": {
+    "pl": "iCableMirror: ekran iPhone'a na komputerze z Windows",
+    "en": "iCableMirror: your iPhone screen on a Windows PC"
+  },
+  "description": {
+    "pl": "Pokaż ekran iPhone'a na komputerze z Windows i steruj nim myszą oraz klawiaturą. Przez kabel USB, bez jailbreaka i bez Maca.",
+    "en": "Show your iPhone screen on a Windows PC and control it with your mouse and keyboard. Over USB, with no jailbreak and no Mac."
+  },
+  "nav_label": {
+    "pl": "Główna",
+    "en": "Main"
+  },
+  "nav_features": {
+    "pl": "Funkcje",
+    "en": "Features"
+  },
+  "nav_need": {
+    "pl": "Wymagania",
+    "en": "Requirements"
+  },
+  "nav_start": {
+    "pl": "Jak zacząć",
+    "en": "Get started"
+  },
+  "nav_keys": {
+    "pl": "Skróty",
+    "en": "Shortcuts"
+  },
+  "nav_get": {
+    "pl": "Pobierz",
+    "en": "Download"
+  },
+  "heading": {
+    "pl": "Twój iPhone<br>na ekranie komputera",
+    "en": "Your iPhone,<br>on your PC screen"
+  },
+  "intro": {
+    "pl": "Podłącz kabel i steruj telefonem myszą oraz klawiaturą. Bez jailbreaka, bez Maca, za darmo.",
+    "en": "Plug in the cable and control your phone with your mouse and keyboard. No jailbreak, no Mac, free."
+  },
+  "download": {
+    "pl": "Pobierz dla Windows",
+    "en": "Download for Windows"
+  },
+  "size_note": {
+    "pl": "Windows 10 i 11, iPhone z iOS 27 i trybem dewelopera",
+    "en": "Windows 10 and 11, iPhone with iOS 27 and Developer Mode"
+  },
+  "try": {
+    "pl": "Kliknij aplikację w oknie programu i zobacz, co zrobi telefon.",
+    "en": "Click an app in the program window and see what the phone does."
+  },
+  "doc_file": {
+    "pl": "Wyjazd.txt",
+    "en": "Trip.txt"
+  },
+  "doc_title": {
+    "pl": "Weekend nad morzem",
+    "en": "Weekend by the sea"
+  },
+  "doc_1": {
+    "pl": "Pociąg w piątek o 16:40",
+    "en": "Train on Friday at 4:40 pm"
+  },
+  "doc_2": {
+    "pl": "Domek przy plaży, klucz u gospodarza",
+    "en": "Beach cottage, the host has the key"
+  },
+  "doc_3": {
+    "pl": "Zabrać aparat i kurtki",
+    "en": "Bring the camera and jackets"
+  },
+  "features": {
+    "pl": "Telefon leży obok. Ty pracujesz na komputerze.",
+    "en": "Leave the phone on the desk. Work on your PC."
+  },
+  "features_lead": {
+    "pl": "Wszystko, co robisz palcem, zrobisz myszą. A pisać możesz na prawdziwej klawiaturze.",
+    "en": "Anything you do with a finger, you can do with the mouse. And you get to type on a real keyboard."
+  },
+  "f1": {
+    "pl": "Mysz i klawiatura zamiast palca",
+    "en": "Mouse and keyboard instead of a finger"
+  },
+  "f1d": {
+    "pl": "Klikaj, przeciągaj, przewijaj rolką i pisz na iPhonie tak jak na komputerze.",
+    "en": "Click, drag, scroll with the wheel and type on the iPhone as you do on your PC."
+  },
+  "f2": {
+    "pl": "Skopiuj na telefonie, wklej w Windows",
+    "en": "Copy on the phone, paste in Windows"
+  },
+  "f2d": {
+    "pl": "Alt+C przenosi skopiowany tekst na komputer. W drugą stronę schowek nie działa, celowo.",
+    "en": "Alt+C brings the copied text to your PC. The clipboard does not work the other way, by design."
+  },
+  "f3": {
+    "pl": "Do 60 klatek na sekundę",
+    "en": "Up to 60 frames per second"
+  },
+  "f3d": {
+    "pl": "Obraz dekoduje karta graficzna, więc procesor ma mało pracy.",
+    "en": "Your graphics card decodes the picture, so the processor has little to do."
+  },
+  "f4": {
+    "pl": "Nic nie instalujesz na iPhonie",
+    "en": "Nothing to install on the iPhone"
+  },
+  "f4d": {
+    "pl": "Włączasz tylko tryb dewelopera w ustawieniach telefonu.",
+    "en": "You only turn on Developer Mode in the phone's settings."
+  },
+  "f5": {
+    "pl": "Obraz zostaje u Ciebie",
+    "en": "The picture stays with you"
+  },
+  "f5d": {
+    "pl": "Płynie kablem prosto do komputera. Bez konta i bez chmury.",
+    "en": "It travels down the cable straight to your PC. No account and no cloud."
+  },
+  "need": {
+    "pl": "Czego potrzebujesz",
+    "en": "What you need"
+  },
+  "on_phone": {
+    "pl": "iPhone",
+    "en": "iPhone"
+  },
+  "on_pc": {
+    "pl": "Komputer",
+    "en": "PC"
+  },
+  "need_ios": {
+    "pl": "iOS 27 lub nowszy",
+    "en": "iOS 27 or later"
+  },
+  "need_ios_d": {
+    "pl": "Starsze wersje nie wysyłają obrazu na komputer.",
+    "en": "Older versions do not send the picture to a PC."
+  },
+  "need_dev": {
+    "pl": "Włączony tryb dewelopera",
+    "en": "Developer Mode turned on"
+  },
+  "need_dev_d": {
+    "pl": "Bez niego program nie pokaże obrazu. Obniża zabezpieczenia telefonu, więc wyłącz go, gdy nie używasz programu.",
+    "en": "Without it, the program cannot show the picture. It lowers the phone's security, so turn it off when you are not using the program."
+  },
+  "need_win": {
+    "pl": "Windows 10 lub 11",
+    "en": "Windows 10 or 11"
+  },
+  "need_win_d": {
+    "pl": "Wersja 64-bitowa. Nie potrzebujesz Pythona.",
+    "en": "The 64-bit version. You do not need Python."
+  },
+  "need_driver": {
+    "pl": "Darmowa aplikacja Apple z Microsoft Store. Zawiera sterownik USB.",
+    "en": "Apple's free app from the Microsoft Store. It includes the USB driver."
+  },
+  "need_cable": {
+    "pl": "Kabel USB i internet",
+    "en": "A USB cable and internet access"
+  },
+  "need_net": {
+    "pl": "Kabel musi przesyłać dane, bo Wi&#8209;Fi nie jest obsługiwane. Internet jest potrzebny za pierwszym razem i po restarcie telefonu.",
+    "en": "The cable must carry data, because Wi&#8209;Fi is not supported. Internet is needed the first time and after the phone restarts."
+  },
+  "first": {
+    "pl": "Gotowe w czterech krokach",
+    "en": "Ready in four steps"
+  },
+  "s1": {
+    "pl": "1. Podłącz iPhone'a",
+    "en": "1. Connect the iPhone"
+  },
+  "s1d": {
+    "pl": "Odblokuj go i wybierz „Zaufaj temu komputerowi”. Zamknij Aparat i Dyktafon.",
+    "en": "Unlock it and tap “Trust This Computer”. Close Camera and Voice Memos."
+  },
+  "sd": {
+    "pl": "2. Włącz tryb dewelopera",
+    "en": "2. Turn on Developer Mode"
+  },
+  "sdd": {
+    "pl": "Ustawienia &gt; Prywatność i ochrona &gt; Tryb dewelopera. Telefon uruchomi się ponownie. Nie widzisz tej opcji? Uruchom iCableMirror, a program ją odsłoni.",
+    "en": "Settings &gt; Privacy &amp; Security &gt; Developer Mode. The phone will restart. If the option is missing, run iCableMirror and the program will reveal it."
+  },
+  "s2": {
+    "pl": "3. Rozpakuj plik zip",
+    "en": "3. Extract the zip file"
+  },
+  "s2d": {
+    "pl": "Wypakuj cały folder w dowolne miejsce. Niczego nie trzeba instalować.",
+    "en": "Extract the whole folder anywhere. There is nothing to install."
+  },
+  "s3": {
+    "pl": "4. Uruchom iCableMirror",
+    "en": "4. Run iCableMirror"
+  },
+  "s3d": {
+    "pl": "Otwórz iCableMirror.exe z rozpakowanego folderu. Za pierwszym razem przygotowanie telefonu trwa około pół minuty. Na koniec zamknij okno, a potem odłącz kabel.",
+    "en": "Open iCableMirror.exe from the extracted folder. The first time, preparing the phone takes about half a minute. When you finish, close the window, then unplug the cable."
+  },
+  "unsigned": {
+    "pl": "Program nie jest podpisany cyfrowo, więc Windows może pokazać ostrzeżenie. Na komputerze służbowym zapytaj najpierw dział IT.",
+    "en": "The program is not digitally signed, so Windows may show a warning. On a work computer, ask your IT department first."
+  },
+  "controls": {
+    "pl": "Skróty, które warto znać",
+    "en": "Shortcuts worth knowing"
+  },
+  "controls_lead": {
+    "pl": "Wskaż skrót, a okno pokaże, co robi. Używaj lewego Alta, bo prawy służy na iPhonie do polskich znaków.",
+    "en": "Point at a shortcut and the window shows what it does. Use the left Alt key: the right one types accented letters on the iPhone."
+  },
+  "right": {
+    "pl": "Prawy przycisk",
+    "en": "Right click"
+  },
+  "k1": {
+    "pl": "Ekran główny",
+    "en": "Home Screen"
+  },
+  "k2": {
+    "pl": "Przełącznik aplikacji",
+    "en": "App Switcher"
+  },
+  "k3": {
+    "pl": "Pobierz tekst ze schowka iPhone'a",
+    "en": "Get text from the iPhone clipboard"
+  },
+  "k8": {
+    "pl": "Włącz lub wyłącz dźwięk na komputerze",
+    "en": "Turn the sound on your PC on or off"
+  },
+  "k4": {
+    "pl": "Zablokuj telefon",
+    "en": "Lock the phone"
+  },
+  "k5": {
+    "pl": "Głośniej i ciszej",
+    "en": "Volume up and down"
+  },
+  "k6": {
+    "pl": "Pełny ekran",
+    "en": "Full screen"
+  },
+  "k7": {
+    "pl": "Zrzut ekranu",
+    "en": "Screenshot"
+  },
+  "get": {
+    "pl": "Pobierz iCableMirror",
+    "en": "Download iosMirror"
+  },
+  "license": {
+    "pl": "Wolne oprogramowanie na licencji GPL-3.0, zbudowane na bibliotece pymobiledevice3. Bez gwarancji.",
+    "en": "Free software under the GPL-3.0 license, built on the pymobiledevice3 library. No warranty."
+  },
+  "src": {
+    "pl": "Kod źródłowy iCableMirror",
+    "en": "iCableMirror source code"
+  },
+  "src_lib": {
+    "pl": "Kod źródłowy pymobiledevice3",
+    "en": "pymobiledevice3 source code"
+  },
+  "gpl": {
+    "pl": "Licencja GPL-3.0",
+    "en": "GPL-3.0 license"
+  },
+  "legal": {
+    "pl": "Projekt niezależny, niepowiązany z Apple. iPhone i iOS są znakami towarowymi Apple Inc. Ekrany na ilustracjach są przykładowe.",
+    "en": "An independent project, not affiliated with Apple. iPhone and iOS are trademarks of Apple Inc. Screens shown are examples."
+  },
+  "a_photos": {
+    "pl": "Zdjęcia",
+    "en": "Photos"
+  },
+  "a_music": {
+    "pl": "Muzyka",
+    "en": "Music"
+  },
+  "a_notes": {
+    "pl": "Notatki",
+    "en": "Notes"
+  },
+  "a_weather": {
+    "pl": "Pogoda",
+    "en": "Weather"
+  },
+  "a_mail": {
+    "pl": "Poczta",
+    "en": "Mail"
+  },
+  "a_calendar": {
+    "pl": "Kalendarz",
+    "en": "Calendar"
+  },
+  "a_chat": {
+    "pl": "Czat",
+    "en": "Chat"
+  },
+  "a_settings": {
+    "pl": "Ustawienia",
+    "en": "Settings"
+  },
+  "m_song": {
+    "pl": "Ciepły piasek",
+    "en": "Warm sand"
+  },
+  "m_artist": {
+    "pl": "Wydmy",
+    "en": "The Dunes"
+  },
+  "w_city": {
+    "pl": "Gdynia",
+    "en": "Gdynia"
+  },
+  "w_now": {
+    "pl": "Słonecznie",
+    "en": "Sunny"
+  },
+  "w_1": {
+    "pl": "Dziś",
+    "en": "Today"
+  },
+  "w_2": {
+    "pl": "Jutro",
+    "en": "Tomorrow"
+  },
+  "w_3": {
+    "pl": "Sobota",
+    "en": "Saturday"
+  },
+  "l_1": {
+    "pl": "Potwierdzenie biletu",
+    "en": "Ticket confirmation"
+  },
+  "l_2": {
+    "pl": "Klucz do domku",
+    "en": "Cottage key"
+  },
+  "l_3": {
+    "pl": "Zdjęcia z lata",
+    "en": "Summer photos"
+  },
+  "c_1": {
+    "pl": "Spacer",
+    "en": "Walk"
+  },
+  "c_2": {
+    "pl": "Obiad",
+    "en": "Lunch"
+  },
+  "c_3": {
+    "pl": "Kino",
+    "en": "Cinema"
+  },
+  "h_1": {
+    "pl": "Ania: jestem już!",
+    "en": "Ania: I'm here!"
+  },
+  "h_2": {
+    "pl": "Tomek: do jutra",
+    "en": "Tomek: see you"
+  },
+  "on": {
+    "pl": "Wł.",
+    "en": "On"
+  },
+  "g_dev": {
+    "pl": "Tryb dewelopera",
+    "en": "Developer Mode"
+  },
+  "day": {
+    "pl": "Środa",
+    "en": "Wednesday"
+  },
+  "open": {
+    "pl": "Otwórz:",
+    "en": "Open:"
+  },
+  "home": {
+    "pl": "Ekran główny",
+    "en": "Home Screen"
+  },
+  "film": {
+    "pl": "Film z&nbsp;telefonu na&nbsp;dużym ekranie",
+    "en": "Video from your phone on a bigger screen"
+  },
+  "film_lead": {
+    "pl": "Obróć iPhone'a, a okno obróci się razem z&nbsp;nim. Dźwięk usłyszysz z komputera.",
+    "en": "Turn the iPhone and the window turns with it. The sound plays on your PC."
+  },
+  "turn": {
+    "pl": "Obróć telefon",
+    "en": "Turn the phone"
+  },
+  "t_clip": {
+    "pl": "Skopiowano z iPhone'a",
+    "en": "Copied from iPhone"
+  },
+  "t_sound": {
+    "pl": "Dźwięk wyłączony",
+    "en": "Sound off"
+  },
+  "t_shot": {
+    "pl": "Zapisano w folderze Obrazy",
+    "en": "Saved to your Pictures folder"
+  }
+}

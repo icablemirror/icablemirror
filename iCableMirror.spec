@@ -1,0 +1,85 @@
+# Budowanie: build.bat
+import re
+from importlib.metadata import PackageNotFoundError, distribution
+
+from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_all, collect_data_files, copy_metadata
+
+from PyInstaller.utils.win32.versioninfo import (
+    FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct, VSVersionInfo,
+)
+
+VERSION = re.search(r'__version__ = "(.+?)"', Path("icablemirror/__init__.py").read_text("utf-8"))[1]
+NUMBERS = tuple(int(n) for n in (VERSION.split(".") + ["0"] * 4)[:4])
+DETAILS = {
+    "FileDescription": "iCableMirror", "ProductName": "iCableMirror", "OriginalFilename": "iCableMirror.exe",
+    "FileVersion": VERSION, "ProductVersion": VERSION, "LegalCopyright": "GPL-3.0",
+}
+
+
+def dependencies(root):
+    """Nazwy wszystkich zainstalowanych pakietów, od których zależy `root`."""
+    found, queue = {}, [root]
+    while queue:
+        name = re.sub(r"[-_.]+", "-", queue.pop()).lower()
+        if name in found:
+            continue
+        try:
+            found[name] = distribution(name)
+        except PackageNotFoundError:
+            continue  # zależność opcjonalna albo dla innego systemu
+        queue += [re.match(r"[\w.-]+", requirement)[0] for requirement in found[name].requires or []]
+    return found.values()
+
+
+def import_packages(dist):
+    return {
+        file.parts[0]
+        for file in dist.files or []
+        if len(file.parts) == 2 and file.name == "__init__.py" and file.parts[0].isidentifier()
+    }
+
+
+# Narzędzia programistyczne z zależności IPythona: tysiące plików, których program nie używa.
+UNUSED = {"jedi", "parso", "setuptools"}
+
+datas, binaries, hiddenimports = [("icablemirror/icon.png", "icablemirror")], [], []
+# Pakiety ładowane dynamicznie: polecenia CLI, zasoby podglądu i biblioteki natywne tunelu.
+for package in ("pymobiledevice3", "developer_disk_image", "pytun_pmd3", "qh3", "sslpsk_pmd3", "typer_injector"):
+    d, b, h = collect_all(package)
+    datas += d
+    binaries += b
+    hiddenimports += h
+# Wiele zależności czyta własne pliki danych przy imporcie (np. pykdebugparser).
+for dist in dependencies("pymobiledevice3"):
+    for package in import_packages(dist) - UNUSED:
+        datas += collect_data_files(package)
+datas += copy_metadata("pymobiledevice3", recursive=True)
+
+a = Analysis(
+    ["icablemirror/__main__.py"],
+    pathex=["."],
+    datas=datas,
+    binaries=binaries,
+    hiddenimports=hiddenimports,
+    excludes=["tkinter", "matplotlib", "numpy", *UNUSED],
+)
+exe = EXE(
+    PYZ(a.pure),
+    a.scripts,
+    exclude_binaries=True,
+    name="iCableMirror",
+    console=False,
+    icon="icablemirror/icon.ico",
+    version=VSVersionInfo(
+        ffi=FixedFileInfo(filevers=NUMBERS, prodvers=NUMBERS),
+        kids=[
+            StringFileInfo([StringTable("040904B0", [StringStruct(k, v) for k, v in DETAILS.items()])]),
+            VarFileInfo([VarStruct("Translation", [0x0409, 1200])]),
+        ],
+    ),
+    upx=False,  # kompresja UPX częściej wywołuje fałszywe alarmy antywirusów
+)
+# Folder zamiast jednego pliku: program nie rozpakowuje się przy każdym starcie.
+COLLECT(exe, a.binaries, a.datas, upx=False, name="iCableMirror")

@@ -1,0 +1,226 @@
+import io
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from pymobiledevice3.lockdown import UsbmuxLockdownClient
+from pymobiledevice3.services.amfi import AmfiService
+
+from icablemirror import audio, backend, diagnostics
+from icablemirror.clipboard import parse
+from icablemirror.geometry import HID_MAX, effective_rotation, fit, snap, to_touch
+from icablemirror.i18n import ENGLISH
+from icablemirror.settings import Settings
+from icablemirror.stopsignal import StopSignal
+from icablemirror.video import read_message
+from icablemirror.wheel import Wheel
+
+
+class FakeControl:
+    idle = True
+
+    def __init__(self):
+        self.events = []
+
+    def touch(self, point, down):
+        self.events.append((point, down))
+
+
+class GeometryTest(unittest.TestCase):
+    def test_fit_centers_and_keeps_aspect(self):
+        self.assertEqual(fit((1000, 1000), (500, 1000)), (250, 0, 500, 1000))
+
+    def test_top_left_corner_for_every_rotation(self):
+        rect = (10, 20, 100, 200)
+        expected = {0: (0, 0), 90: (0, HID_MAX), 180: (HID_MAX, HID_MAX), 270: (HID_MAX, 0)}
+        for rotation, point in expected.items():
+            with self.subTest(rotation=rotation):
+                self.assertEqual(to_touch((10, 20), rect, rotation), point)
+
+    def test_points_outside_are_clamped(self):
+        self.assertEqual(to_touch((-50, 999), (0, 0, 100, 100), 0), (0, HID_MAX))
+
+    def test_landscape_frame_is_not_rotated_twice(self):
+        self.assertEqual(effective_rotation((2576, 1184), 90), 0)
+        self.assertEqual(effective_rotation((1184, 2576), -90), 270)
+
+
+class SnapTest(unittest.TestCase):
+    def test_side_changed_by_the_user_decides(self):
+        self.assertEqual(snap((600, 1000), (500, 1000), (500, 1000)), (600, 1200))
+        self.assertEqual(snap((500, 800), (500, 1000), (500, 1000)), (400, 800))
+        self.assertEqual(snap((500, 1000), (500, 1000), (500, 1000)), (500, 1000))
+
+
+class SettingsTest(unittest.TestCase):
+    def test_round_trip_and_damaged_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            self.assertEqual(Settings.load(path), Settings())
+            saved = Settings(height=900, position=(-5, 10), sound=False, on_top=True)
+            saved.save(path)
+            self.assertEqual(Settings.load(path), saved)
+            for damaged in ("", "[]", '{"height": "x"}', '{"position": [1]}'):
+                path.write_text(damaged)
+                with self.assertLogs("icablemirror.settings"):
+                    self.assertEqual(Settings.load(path), Settings())
+
+
+class SpeakerTest(unittest.TestCase):
+    def test_length_prefix_is_not_played(self):
+        stream = io.BytesIO(b"\x00\x00\x00\x04abcd\x00\x00\x00\x04efgh")
+        self.assertEqual([audio.read_packet(stream), audio.read_packet(stream)], [b"abcd", b"efgh"])
+
+    def test_delay_is_limited(self):
+        try:
+            speaker = audio.Speaker()
+        except OSError:
+            self.skipTest("brak urządzenia dźwiękowego")
+        self.addCleanup(speaker.close)
+        for _ in range(200):
+            speaker.write(bytes(audio.PACKET))
+        pending = sum(header.dwBufferLength for header in speaker._queue)
+        self.assertLessEqual(pending, audio.LIMIT + audio.PACKET)
+
+
+class StreamTest(unittest.TestCase):
+    def test_message_framing(self):
+        stream = io.BytesIO(b"\x00\x00\x00\x03\x01ab\x00\x00\x00\x01\x00")
+        self.assertEqual(read_message(stream), (1, b"ab"))
+        self.assertEqual(read_message(stream), (0, b""))
+        with self.assertRaises(EOFError):
+            read_message(stream)
+
+
+class ClipboardTest(unittest.TestCase):
+    def test_only_text_is_returned(self):
+        self.assertEqual(parse('{"text": "zażółć", "image": null}'.encode()).text, "zażółć")
+        self.assertIsNone(parse(b'{"text": null, "image": {"type": "png", "size": 1}}').text)
+        self.assertIsNone(parse(b'{"text": null, "image": null}').text)
+
+
+class DiagnosticsTest(unittest.TestCase):
+    def check(self, service, store=False, classic=False, devices=(), driver=""):
+        with mock.patch.multiple(
+            diagnostics,
+            service_running=lambda: service,
+            store_app_installed=lambda: store,
+            classic_service_installed=lambda: classic,
+            connected_iphones=lambda: list(devices),
+            driver_of=lambda device: driver,
+            tr=lambda text: text,
+        ):
+            return diagnostics.diagnose()
+
+    def test_each_cause_has_its_own_message(self):
+        self.assertEqual(self.check(False).action, diagnostics.STORE_PAGE)
+        self.assertEqual(self.check(False, store=True).action, diagnostics.APPLE_DEVICES)
+        self.assertIn("iTunes", self.check(False, classic=True).status)
+        self.assertIn("Podłącz", self.check(True).status)
+        self.assertIn("sterownika", self.check(True, devices=["x"], driver="usbccgp").status)
+        self.assertIn("Zaufaj", self.check(True, devices=["x"], driver="winusb").status)
+
+
+class DeveloperModeTest(unittest.TestCase):
+    def setUp(self):
+        self.backend = backend.Backend(Path("."))
+        self.addCleanup(self.backend._job.close)
+        self.lockdown = mock.create_autospec(UsbmuxLockdownClient, instance=True)
+        self.amfi = mock.create_autospec(AmfiService, instance=True)
+        for name, value in (
+            ("create_using_usbmux", mock.AsyncMock(return_value=self.lockdown)),
+            ("AmfiService", lambda lockdown: self.amfi),
+        ):
+            patcher = mock.patch.object(backend, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_enabled_mode_changes_nothing(self):
+        self.lockdown.get_developer_mode_status.return_value = True
+        self.assertTrue(self.backend._developer_mode("x"))
+        self.amfi.reveal_developer_mode_option_in_ui.assert_not_called()
+
+    def test_disabled_mode_reveals_the_switch_once(self):
+        self.lockdown.get_developer_mode_status.return_value = False
+        self.assertFalse(self.backend._developer_mode("x"))
+        self.assertFalse(self.backend._developer_mode("x"))
+        self.amfi.reveal_developer_mode_option_in_ui.assert_awaited_once()
+        self.amfi.enable_developer_mode.assert_not_called()
+
+    def test_unplugged_cable_is_noticed_after_three_misses(self):
+        with mock.patch.object(self.backend, "_usb_devices", side_effect=[["x"], [], ["x"], [], [], []]):
+            results = []
+            for _ in range(6):
+                self.backend._next_check = 0
+                results.append(self.backend._still_connected("x"))
+        self.assertEqual(results, [True] * 5 + [False])
+
+    def test_hint_survives_the_next_attempt(self):
+        self.backend._fail("wskazówka")
+        self.backend._progress("postęp")
+        self.assertEqual(self.backend.status, "wskazówka")
+
+
+class StopSignalTest(unittest.TestCase):
+    ENGINE = """
+import asyncio, sys
+from unittest import mock
+import pymobiledevice3.__main__ as engine
+from pymobiledevice3.cli.cli_common import async_command
+from icablemirror.__main__ import run_engine
+
+@async_command
+async def serve():
+    print("ready", flush=True)
+    try:
+        await asyncio.Event().wait()
+    finally:
+        await asyncio.sleep(0.1)
+        print("cleaned", flush=True)
+
+sys.argv = ["icablemirror", "--engine"]
+with mock.patch.object(engine, "main", serve):
+    run_engine()
+"""
+
+    def test_child_cleans_up_after_signal(self):
+        stop = StopSignal()
+        self.addCleanup(stop.close)
+        process = subprocess.Popen(
+            [sys.executable, "-c", self.ENGINE],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+            env=os.environ | stop.environment, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        self.addCleanup(process.kill)
+        self.assertEqual(process.stdout.readline().strip(), "ready")
+        stop.send()
+        self.assertIn("cleaned", process.communicate(timeout=20)[0])
+
+
+class TranslationTest(unittest.TestCase):
+    def test_every_message_has_english_version(self):
+        sources = "".join(p.read_text("utf-8") for p in Path(__file__).parents[1].glob("icablemirror/*.py"))
+        self.assertEqual(set(re.findall(r'\btr\("(.+?)"\)', sources)), set(ENGLISH))
+
+
+class WheelTest(unittest.TestCase):
+    def test_every_gesture_ends_with_one_release(self):
+        for delta in ((0, 1), (0, -40), (0, 40)):
+            with self.subTest(delta=delta):
+                control = FakeControl()
+                wheel = Wheel(control)
+                wheel.scroll((32768, 32768), delta)
+                wheel._last -= 1
+                for _ in range(200):
+                    wheel.update()
+                self.assertEqual([e for e in control.events if not e[1]], [control.events[-1]])
+                self.assertTrue(all(0 <= y <= HID_MAX for (_, y), _ in control.events))
+
+
+if __name__ == "__main__":
+    unittest.main()
