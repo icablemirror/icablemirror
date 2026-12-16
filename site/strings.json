@@ -508,8 +508,8 @@
     "en": "What stays on your computer"
   },
   "policy_settings": {
-    "pl": "<b>Ustawienia i dzienniki</b> w folderze <code>%LOCALAPPDATA%\\iCableMirror</code>: rozmiar okna, dźwięk, przebieg połączenia i błędy. Dzienniki mogą zawierać nazwę komputera. Nie zapisują ekranu, schowka ani wpisywanego tekstu.",
-    "en": "<b>Settings and logs</b> in <code>%LOCALAPPDATA%\\iCableMirror</code>: window size, sound, connection steps and errors. Logs may contain your computer’s name. They do not record the screen, the clipboard or typed text."
+    "pl": "<b>Ustawienia i dzienniki</b> w folderze <code>%LOCALAPPDATA%\\iCableMirror</code>: rozmiar okna, dźwięk, przebieg połączenia i błędy. Dzienniki mogą zawierać nazwę komputera i identyfikator telefonu. Nie zapisują ekranu, schowka ani wpisywanego tekstu.",
+    "en": "<b>Settings and logs</b> in <code>%LOCALAPPDATA%\\iCableMirror</code>: window size, sound, connection steps and errors. Logs may contain your computer’s name and the phone’s identifier. They do not record the screen, the clipboard or typed text."
   },
   "policy_shots": {
     "pl": "<b>Zrzuty ekranu</b>, które robisz, w folderze <code>Obrazy\\iCableMirror</code>. Jeśli OneDrive kopiuje Twoje Obrazy do chmury, skopiuje też te zrzuty.",

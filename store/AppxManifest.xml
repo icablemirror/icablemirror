@@ -14,7 +14,6 @@
   </Dependencies>
   <Resources>
     <Resource Language="en-US" />
-    <Resource Language="pl-PL" />
   </Resources>
   <Applications>
     <Application Id="App" Executable="iCableMirror.exe" EntryPoint="Windows.FullTrustApplication">
