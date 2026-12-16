@@ -17,7 +17,7 @@ from .backend import Endpoint
 log = logging.getLogger(__name__)
 
 # Typy ramek /stream.bin (pymobiledevice3, screen_stream.py).
-KEY, DELTA, KEY_RESET, CONFIG, ROTATION = range(5)
+KEY, DELTA, KEY_RESET, CONFIG, ROTATION, ONLINE = range(6)
 
 
 def read_exact(stream, size: int) -> bytes:
@@ -81,9 +81,10 @@ class Decoder:
 class VideoClient(threading.Thread):
     """Udostępnia zawsze tylko najnowszą klatkę, żeby nie budować opóźnienia."""
 
-    def __init__(self, endpoint: Callable[[], Endpoint | None]) -> None:
+    def __init__(self, endpoint: Callable[[], Endpoint | None], report: Callable[[bool], None]) -> None:
         super().__init__(name="video", daemon=True)
         self._endpoint = endpoint
+        self._report = report  # czy telefon nadaje; nieruchomy ekran to nadal tak
         self._halt = threading.Event()
         self._lock = threading.Lock()
         self._frame: av.VideoFrame | None = None
@@ -113,7 +114,7 @@ class VideoClient(threading.Thread):
             except Exception as exc:
                 if not self._halt.is_set():
                     log.warning("strumień przerwany: %s: %s", type(exc).__name__, exc)
-            self._publish(None)
+            self._lose_picture()
             self._halt.wait(0.5)
 
     def _stream(self, endpoint: Endpoint) -> None:
@@ -134,6 +135,8 @@ class VideoClient(threading.Thread):
                     decoder = self._configure(data)
                 elif kind == ROTATION:
                     self._set_rotation(json.loads(data))
+                elif kind == ONLINE:
+                    self._set_online(endpoint, json.loads(data))
                 elif kind in (KEY, DELTA, KEY_RESET):
                     self._decode(endpoint, decoder, kind, data)
         finally:
@@ -143,10 +146,25 @@ class VideoClient(threading.Thread):
         try:
             for frame in decoder.decode(kind, data):
                 self._publish(frame)
+                self._report(True)
         except av.FFmpegError as exc:
+            self._report(False)
             log.warning("błąd dekodowania, proszę o klatkę kluczową: %s", exc)
             decoder.fail()
             endpoint.request("POST", "/pli")
+
+    def _lose_picture(self) -> None:
+        """Zamrożony obraz wyglądałby jak działający, więc znika i widać stan połączenia."""
+        self._report(False)
+        self._publish(None)
+
+    def _set_online(self, endpoint: Endpoint, info: dict) -> None:
+        if info.get("online"):
+            log.info("telefon znów nadaje")
+            endpoint.request("POST", "/pli")  # nieruchomy ekran sam nie przysłałby nowej klatki
+        else:
+            log.warning("telefon przestał nadawać")
+            self._lose_picture()
 
     def _configure(self, payload: bytes) -> Decoder:
         config = json.loads(payload)

@@ -26,7 +26,8 @@ def draw_notice(screen: pygame.Surface, font: pygame.font.Font, text: str) -> No
     """Krótki komunikat u dołu okna."""
     label = font.render(text, True, NOTICE_TEXT)
     width, height = screen.get_size()
-    box = label.get_rect(center=(width // 2, height - 70)).inflate(36, 20)
+    line = font.get_linesize()
+    box = label.get_rect(center=(width // 2, height - round(2.6 * line))).inflate(round(1.35 * line), round(0.75 * line))
     pygame.draw.rect(screen, NOTICE, box, border_radius=box.height // 2)
     screen.blit(label, label.get_rect(center=box.center))
 

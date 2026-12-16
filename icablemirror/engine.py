@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
 import traceback
@@ -27,8 +28,27 @@ def arguments(args: list[str]) -> list[str]:
     return [*args, f"--password={password}"] if password else args
 
 
+class PrivateLog(logging.Filter):
+    """Usuwa z logu serwera treść żądań, bo są w niej naciśnięte klawisze, i ucina powtarzające się błędy."""
+
+    LOGGER = "pymobiledevice3.remote.core_device.screen_stream"
+    LIMIT = 50  # wpisów tego samego rodzaju
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._seen: dict[str, int] = {}
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        kind = str(record.msg)
+        self._seen[kind] = self._seen.get(kind, 0) + 1
+        if isinstance(record.args, tuple):
+            record.args = tuple("<pominięto>" if isinstance(arg, (bytes, bytearray)) else arg for arg in record.args)
+        return self._seen[kind] <= self.LIMIT
+
+
 def run() -> int:
     _open_streams()
+    logging.getLogger(PrivateLog.LOGGER).addFilter(PrivateLog())
     interrupt_on_signal()
     sys.argv = ["pymobiledevice3", *arguments(sys.argv[2:])]
     try:

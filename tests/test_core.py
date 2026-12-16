@@ -1,4 +1,5 @@
 import io
+import logging
 import os
 import re
 import subprocess
@@ -13,7 +14,7 @@ import pygame
 from pymobiledevice3.lockdown import UsbmuxLockdownClient
 from pymobiledevice3.services.amfi import AmfiService
 
-from icablemirror import audio, backend, diagnostics, engine, screenshot
+from icablemirror import audio, backend, diagnostics, engine, failures, screenshot
 from icablemirror.app import App
 from icablemirror.clipboard import Result, parse
 from icablemirror.geometry import HID_MAX, effective_rotation, fit, snap, to_touch
@@ -26,7 +27,7 @@ from icablemirror.wheel import Wheel
 
 
 class FakeControl:
-    idle = True
+    ready = True
 
     def __init__(self):
         self.events = []
@@ -116,6 +117,40 @@ class ResilienceTest(unittest.TestCase):
         self.assertTrue(screenshot.pictures_folder().is_absolute())
 
 
+class FailuresTest(unittest.TestCase):
+    def hint(self, output):
+        return failures.explain(output, "domyślna")[1]
+
+    def test_network_problems_are_not_called_a_lost_connection(self):
+        hints = {
+            self.hint("ERROR x\nssl.SSLCertVerificationError: certificate verify failed: self-signed\nOSError: koniec"),
+            self.hint("requests.exceptions.ConnectionError: Max retries exceeded: [Errno 11001] getaddrinfo failed"),
+            self.hint("TSSError: Apple's signing server (TSS) refused the request: not eligible"),
+        }
+        self.assertEqual(len(hints), 3)
+        self.assertNotIn("domyślna", hints)
+
+    def test_phone_hints_use_only_the_last_error(self):
+        self.assertEqual(self.hint("INFO pairing record loaded\nOSError: inny problem"), "domyślna")
+        self.assertNotEqual(self.hint("a ERROR Device is passcode protected"), "domyślna")
+
+
+class PrivateLogTest(unittest.TestCase):
+    def test_typed_keys_never_reach_the_log(self):
+        logger, output = logging.Logger(engine.PrivateLog.LOGGER), io.StringIO()
+        logger.addFilter(engine.PrivateLog())
+        logger.addHandler(logging.StreamHandler(output))
+        for _ in range(200):
+            logger.error("queued HID dispatch failed: %s body=%r", "/key", b'{"usages": [4, 5]}')
+        self.assertNotIn("usages", output.getvalue())
+        self.assertEqual(len(output.getvalue().splitlines()), engine.PrivateLog.LIMIT)
+
+    def test_filtered_logger_is_the_one_used_by_the_server(self):
+        from pymobiledevice3.remote.core_device import screen_stream
+
+        self.assertEqual(screen_stream.logger.name, engine.PrivateLog.LOGGER)
+
+
 class EngineTest(unittest.TestCase):
     def test_password_is_not_in_the_command_line(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(backend.subprocess, "Popen") as popen:
@@ -158,6 +193,17 @@ class SpeakerTest(unittest.TestCase):
         pending = sum(header.dwBufferLength for header in speaker._queue)
         self.assertLessEqual(pending, audio.LIMIT + audio.PACKET)
 
+    def test_delay_returns_to_normal_after_a_burst(self):
+        speaker = audio.Speaker.__new__(audio.Speaker)
+        speaker._queue, speaker._catching_up = audio.deque(), False
+        speaker._play = lambda data: speaker._queue.append(mock.Mock(dwBufferLength=len(data), dwFlags=0))
+        for _ in range(40):  # 400 ms naraz
+            speaker.write(bytes(audio.PACKET))
+        for _ in range(60):  # potem równo: jeden pakiet zagrany, jeden nowy
+            speaker._queue.popleft()
+            speaker.write(bytes(audio.PACKET))
+        self.assertLessEqual(sum(h.dwBufferLength for h in speaker._queue), audio.PREBUFFER + 2 * audio.PACKET)
+
 
 class StreamTest(unittest.TestCase):
     def test_message_framing(self):
@@ -173,6 +219,10 @@ class ClipboardTest(unittest.TestCase):
         self.assertEqual(parse('{"text": "zażółć", "image": null}'.encode()).text, "zażółć")
         self.assertIsNone(parse(b'{"text": null, "image": {"type": "png", "size": 1}}').text)
         self.assertIsNone(parse(b'{"text": null, "image": null}').text)
+
+
+    def test_characters_rejected_by_windows_are_removed(self):
+        self.assertEqual(parse(b'{"text": "a\\u0000b \\ud83d\\ude00 \\ud83d"}').text, "ab \U0001f600 \ufffd")
 
 
 class DiagnosticsTest(unittest.TestCase):

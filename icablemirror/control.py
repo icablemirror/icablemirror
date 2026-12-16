@@ -16,6 +16,9 @@ from .geometry import to_touch
 log = logging.getLogger(__name__)
 
 
+MOVE_INTERVAL = 1 / 60  # częstsze ruchy telefon tylko by kolejkował, a obraz i tak ma 60 klatek
+
+
 class Control(threading.Thread):
     def __init__(self, endpoint: Callable[[], Endpoint | None]) -> None:
         super().__init__(name="control", daemon=True)
@@ -23,15 +26,18 @@ class Control(threading.Thread):
         self._queue: queue.Queue[Callable[[], None] | None] = queue.Queue()
         self._connection: http.client.HTTPConnection | None = None
         self._connected_to: Endpoint | None = None
+        self._last_touch = 0.0  # perf_counter, bo time.monotonic ma w Windows skok 16 ms
 
     @property
-    def idle(self) -> bool:
-        return self._queue.empty()
+    def ready(self) -> bool:
+        """Czy można wysłać kolejny ruch palca."""
+        return self._queue.empty() and time.perf_counter() - self._last_touch >= MOVE_INTERVAL
 
     def stop(self) -> None:
         self._queue.put(None)
 
     def touch(self, point: tuple[int, int], down: bool) -> None:
+        self._last_touch = time.perf_counter()
         self._queue.put(lambda: self._touch(point, down))
 
     def keys(self, usages: set[int]) -> None:

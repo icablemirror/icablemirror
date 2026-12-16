@@ -52,12 +52,10 @@ class App:
         self._settings_path = log_dir / "settings.json"
         self._settings = Settings.load(self._settings_path)
         self._window = PhoneWindow(TITLE, self._settings)
-        self._toolbar = Toolbar(self._window.scale)
-        self._window.reserve_top(self._toolbar.height)
+        self._apply_scale()
         instance.mark(self._window.handle)
-        self._font = pygame.font.SysFont("segoeui", 20)
         self._backend = Backend(log_dir)
-        self._video = VideoClient(lambda: self._backend.endpoint)
+        self._video = VideoClient(lambda: self._backend.endpoint, self._backend.report_picture)
         self._control = Control(lambda: self._backend.endpoint)
         self._wheel = Wheel(self._control)
         self._scaler = VideoReformatter()
@@ -91,7 +89,7 @@ class App:
             while self._running:
                 for event in pygame.event.get():
                     self._handle(event)
-                if self._pending and self._control.idle:
+                if self._pending and self._control.ready:
                     self._control.touch(self._point, True)
                     self._pending = False
                 self._wheel.update()
@@ -99,6 +97,8 @@ class App:
                 self._receive_messages()
                 minimized = self._window.minimized
                 if not minimized:
+                    if self._window.scale != self._scale:
+                        self._apply_scale()
                     self._fit_window()
                     self._draw()
                 elapsed = time.monotonic() - measured
@@ -277,7 +277,7 @@ class App:
         if result.text is not None:
             try:
                 pygame.scrap.put_text(result.text)
-            except pygame.error as exc:  # schowek trzyma akurat inny program
+            except (pygame.error, ValueError) as exc:  # zwykle schowek trzyma akurat inny program
                 log.warning("schowek Windows: %s", exc)
                 message = tr("Schowek Windows jest zajęty, spróbuj ponownie")
         self._notify(message)
@@ -312,6 +312,14 @@ class App:
             self._send_keys()
 
     # Okno
+
+    def _apply_scale(self) -> None:
+        """Pasek i napisy w rozmiarze ustawionym w Windows dla monitora, na którym jest okno."""
+        self._scale = self._window.scale
+        self._font = pygame.font.SysFont("segoeui", round(16 * self._scale))
+        self._toolbar = Toolbar(self._scale)
+        self._window.reserve_top(self._toolbar.height)
+        self._drawn = None
 
     def _fit_window(self) -> None:
         if self._resized:

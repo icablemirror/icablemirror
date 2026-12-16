@@ -77,13 +77,16 @@ class Speaker:
         wave = _Format(1, CHANNELS, RATE, RATE * FRAME_BYTES, FRAME_BYTES, SAMPLE_BYTES * 8, 0)
         self._handle = wintypes.HANDLE()
         self._queue: deque[_Header] = deque()
+        self._catching_up = False
         _check(_winmm.waveOutOpen(ctypes.byref(self._handle), _WAVE_MAPPER, ctypes.byref(wave), 0, 0, 0))
 
     def write(self, data: bytes) -> None:
         while self._queue and self._queue[0].dwFlags & _HEADER_DONE:
             self._release(self._queue.popleft())
         pending = sum(header.dwBufferLength for header in self._queue)
-        if pending > LIMIT:
+        # Po zacięciu nadmiar jest pomijany aż do zwykłego zapasu, inaczej opóźnienie zostałoby na stałe.
+        self._catching_up = pending > (PREBUFFER if self._catching_up else LIMIT)
+        if self._catching_up:
             return
         if not pending:
             self._play(bytes(PREBUFFER))

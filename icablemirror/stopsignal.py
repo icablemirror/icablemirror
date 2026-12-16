@@ -29,6 +29,7 @@ class StopSignal:
     """Strona programu: tworzy zdarzenie i przekazuje jego nazwę w środowisku procesu."""
 
     def __init__(self) -> None:
+        self._handle = None
         name = f"Local\\iCableMirror-{secrets.token_hex(16)}"
         self.environment = {_VARIABLE: name}
         self._handle = _k.CreateEventW(None, True, False, name)
@@ -42,6 +43,8 @@ class StopSignal:
         if self._handle:
             _k.CloseHandle(self._handle)
             self._handle = None
+
+    __del__ = close
 
 
 def interrupt_on_signal() -> None:

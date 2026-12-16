@@ -7,7 +7,6 @@ import base64
 import http.client
 import logging
 import os
-import re
 import secrets
 import socket
 import subprocess
@@ -22,25 +21,18 @@ from pymobiledevice3.usbmux import list_devices
 
 from . import engine
 from .diagnostics import diagnose
+from .failures import DEVELOPER_MODE_OFF, explain
 from .i18n import tr
 from .stopsignal import StopSignal
 from .winjob import Job
 
 log = logging.getLogger(__name__)
 
-_GRACE = 12  # sekundy na zakończenie sesji na telefonie, zanim proces zostanie ucięty
-_ANSI = re.compile(r"\x1b\[[0-9;]*m")
-_DEVELOPER_MODE_OFF = tr("Włącz tryb dewelopera na iPhonie: Ustawienia > Prywatność i ochrona > Tryb dewelopera")
-_HINTS = (
-    ("developer mode", _DEVELOPER_MODE_OFF),
-    ("camera", tr("Zamknij Aparat lub Dyktafon na iPhonie")),
-    ("microphone", tr("Zamknij Aparat lub Dyktafon na iPhonie")),
-    ("trust", tr("Odblokuj iPhone'a i wybierz Zaufaj")),
-    ("pair", tr("Odblokuj iPhone'a i wybierz Zaufaj")),
-    ("passcode", tr("Odblokuj iPhone'a")),
-    ("locked", tr("Odblokuj iPhone'a")),
-    ("ios 27", tr("Wymagany jest iOS 27 lub nowszy")),
-)
+GRACE = 12  # sekundy na zakończenie sesji na telefonie, zanim proces zostanie ucięty
+READY_LIMIT = 60  # sekundy na uruchomienie serwera strumienia
+PICTURE_LIMIT = 40  # sekundy bez obrazu; serwer w tym czasie sam dwa razy ponawia sesję
+RETRY_DELAY = 3
+SERVICE_LIMIT = 3  # sekundy na odpowiedź usługi Apple
 
 
 @dataclass(frozen=True)
@@ -66,6 +58,15 @@ class Endpoint:
             connection.close()
 
 
+@dataclass(frozen=True)
+class Engine:
+    """Uruchomiony proces pomocniczy."""
+
+    process: subprocess.Popen
+    log: Path
+    stop_signal: StopSignal
+
+
 class Backend(threading.Thread):
     """Utrzymuje działający serwer strumienia, dopóki telefon jest podłączony."""
 
@@ -77,17 +78,23 @@ class Backend(threading.Thread):
         self._log_dir = log_dir
         self._halt = threading.Event()
         self._job = Job()
-        self._stop_signal = StopSignal()
         self._failed = False  # ostatnia próba zawiodła: jej komunikat zostaje na ekranie
         self._revealed: set[str] = set()
         self._next_check = 0.0
         self._misses = 0
+        self._no_picture_since: float | None = None
 
     def stop(self) -> None:
         self._halt.set()
-        self.join(_GRACE + 3)
+        self.join(GRACE + SERVICE_LIMIT + 2)
         self._job.close()
-        self._stop_signal.close()
+
+    def report_picture(self, flowing: bool) -> None:
+        """Odbiornik obrazu zgłasza, czy telefon nadaje. Nieruchomy ekran to nadal działające nadawanie."""
+        if flowing:
+            self._no_picture_since = None
+        elif self._no_picture_since is None:
+            self._no_picture_since = time.monotonic()
 
     def run(self) -> None:
         while not self._halt.is_set():
@@ -103,7 +110,7 @@ class Backend(threading.Thread):
                     continue
                 self.action = None
                 if not self._developer_mode(udid):
-                    self._fail(_DEVELOPER_MODE_OFF)
+                    self._fail(DEVELOPER_MODE_OFF)
                     self._halt.wait(2)
                     continue
                 # Montowanie jest powtarzane przy każdym połączeniu: restart telefonu usuwa obraz,
@@ -111,12 +118,14 @@ class Backend(threading.Thread):
                 self._progress(tr("Przygotowuję iPhone'a..."))
                 if self._mount(udid):
                     self._serve(udid)
+            except TimeoutError:
+                self._fail(tr("Usługa Apple nie odpowiada. Odłącz i podłącz iPhone'a albo uruchom ponownie komputer"))
             except Exception:
                 log.exception("błąd połączenia")
                 self._fail(tr("Błąd połączenia, ponawiam..."))
             finally:
                 self._job.terminate()
-            self._halt.wait(3)
+            self._halt.wait(RETRY_DELAY)
 
     def _progress(self, status: str) -> None:
         """Postęp nie zasłania wskazówki z nieudanej próby, bo użytkownik musi zdążyć ją przeczytać."""
@@ -158,16 +167,24 @@ class Backend(threading.Thread):
 
     @staticmethod
     def _usb_devices() -> list[str]:
+        """Telefony na kablu. TimeoutError, gdy usługa Apple przyjmuje połączenie, ale milczy."""
+
+        async def ask():
+            return await asyncio.wait_for(list_devices(), SERVICE_LIMIT)
+
         try:
-            devices = asyncio.run(list_devices())
+            devices = asyncio.run(ask())
+        except TimeoutError:
+            raise
         except Exception as exc:
             log.debug("usługa Apple USB niedostępna: %s", exc)
             return []
         return [d.serial for d in devices if d.connection_type == "USB"]
 
-    def _spawn(self, name: str, *args: str, password: str = "") -> tuple[subprocess.Popen, Path]:
+    def _spawn(self, name: str, *args: str, password: str = "") -> Engine:
         path = self._log_dir / f"{name}.log"
-        env = os.environ | {"PYTHONIOENCODING": "utf-8", "NO_COLOR": "1"} | self._stop_signal.environment
+        stop_signal = StopSignal()
+        env = os.environ | {"PYTHONIOENCODING": "utf-8", "NO_COLOR": "1"} | stop_signal.environment
         if password:
             env[engine.PASSWORD_VARIABLE] = password
         with path.open("wb") as output:
@@ -184,10 +201,11 @@ class Backend(threading.Thread):
         except OSError:
             process.kill()
             raise
-        return process, path
+        return Engine(process, path, stop_signal)
 
     def _mount(self, udid: str) -> bool:
-        process, path = self._spawn("mount", "mounter", "auto-mount", "--udid", udid)
+        mounter = self._spawn("mount", "mounter", "auto-mount", "--udid", udid)
+        process = mounter.process
         waited = 0.0
         while process.poll() is None:
             if self._halt.wait(0.2):
@@ -197,7 +215,7 @@ class Backend(threading.Thread):
                 self._fail(tr("Przygotowanie trwa zbyt długo, ponawiam..."))
                 return False
         if process.returncode:
-            self._report(path)
+            self._report(mounter, tr("Nie udało się przygotować iPhone'a, ponawiam..."))
         return process.returncode == 0
 
     def _serve(self, udid: str) -> None:
@@ -207,44 +225,64 @@ class Backend(threading.Thread):
             port = probe.getsockname()[1]
         self._misses = 0
         endpoint = Endpoint(port, secrets.token_urlsafe(24))
-        process, path = self._spawn(
+        server = self._spawn(
             "stream", "developer", "core-device", "display", "serve-web",
             "--udid", udid, "--http-port", str(port), password=endpoint.password,
         )
+        started = time.monotonic()
         try:
-            while process.poll() is None and not self._halt.is_set():
+            while server.process.poll() is None:
+                if self._halt.is_set():
+                    self._finish(server)
+                    return
                 if self.endpoint is None and self._ready(endpoint):
                     log.info("serwer strumienia gotowy")
+                    self._no_picture_since = time.monotonic()
                     self.endpoint = endpoint
                     self._failed = False
                 if not self._still_connected(udid):
                     # Sam serwer zauważa brak kabla dopiero po kilkudziesięciu sekundach.
                     log.info("iPhone odłączony")
                     return
+                if problem := self._stuck(started):
+                    log.warning("uruchamiam serwer od nowa: %s", problem)
+                    self._fail(tr("iPhone nie wysyła obrazu. Odblokuj go, łączę ponownie..."))
+                    self.endpoint = None
+                    self._finish(server)
+                    return
                 self._halt.wait(0.3)
         finally:
             self.endpoint = None
-        if self._halt.is_set():
-            self._finish(process)
-        else:
-            self._report(path)
+        self._report(server, tr("Utracono połączenie, ponawiam..."))
+
+    def _stuck(self, started: float) -> str | None:
+        """Serwer może działać, choć telefon dawno przestał nadawać, i sam się z tego nie podniesie."""
+        now = time.monotonic()
+        if self.endpoint is None:
+            return "serwer nie wystartował" if now - started > READY_LIMIT else None
+        since = self._no_picture_since
+        return "brak obrazu" if since is not None and now - since > PICTURE_LIMIT else None
 
     def _still_connected(self, udid: str) -> bool:
         """Co sekundę sprawdza kabel. Pojedynczy brak odpowiedzi usługi Apple jeszcze nic nie znaczy."""
         now = time.monotonic()
         if now >= self._next_check:
             self._next_check = now + 1
-            self._misses = 0 if udid in self._usb_devices() else self._misses + 1
+            try:
+                self._misses = 0 if udid in self._usb_devices() else self._misses + 1
+            except TimeoutError:
+                log.debug("usługa Apple milczy")  # o zerwaniu obrazu zdecyduje `_stuck`
         return self._misses < 3
 
-    def _finish(self, process: subprocess.Popen) -> None:
+    @staticmethod
+    def _finish(server: Engine) -> None:
         """Pozwala serwerowi zakończyć sesję na telefonie, inaczej zostałaby tam ikona udostępniania."""
-        self._stop_signal.send()
+        server.stop_signal.send()
         try:
-            process.wait(_GRACE)
+            server.process.wait(GRACE)
             log.info("sesja na iPhonie zakończona")
         except subprocess.TimeoutExpired:
-            log.warning("serwer strumienia nie zakończył się w %d s", _GRACE)
+            log.warning("serwer strumienia nie zakończył się w %d s", GRACE)
 
     @staticmethod
     def _ready(endpoint: Endpoint) -> bool:
@@ -253,10 +291,7 @@ class Backend(threading.Thread):
         except (OSError, http.client.HTTPException):
             return False
 
-    def _report(self, path: Path) -> None:
-        text = _ANSI.sub("", path.read_text("utf-8", "replace"))
-        errors = [line for line in text.splitlines() if " ERROR " in line or "Error" in line]
-        message = errors[-1].strip() if errors else "proces zakończył się"
-        log.error("%s: %s", path.stem, message)
-        lowered = message.lower()
-        self._fail(next((hint for key, hint in _HINTS if key in lowered), tr("Utracono połączenie, ponawiam...")))
+    def _report(self, failed: Engine, default: str) -> None:
+        message, hint = explain(failed.log.read_text("utf-8", "replace"), default)
+        log.error("%s: %s", failed.log.stem, message)
+        self._fail(hint)

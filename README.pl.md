@@ -90,4 +90,5 @@ Logi są w `%LOCALAPPDATA%\iCableMirror`: `app.log` (aplikacja), `mount.log` (pr
 
 ## Licencje
 
-`pymobiledevice3` jest na licencji GPL-3.0. Przy rozpowszechnianiu aplikacji trzeba spełnić jej warunki.
+Program jest na licencji GPL-3.0, tak jak `pymobiledevice3`, z którego korzysta. Licencje wszystkich dołączonych bibliotek
+są w pliku `THIRD-PARTY.txt` w paczce z programem.

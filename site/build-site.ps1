@@ -6,10 +6,17 @@ $files = Join-Path $out 'files'
 $app = Join-Path $root 'dist\iCableMirror'
 if (-not (Test-Path (Join-Path $app 'iCableMirror.exe'))) { throw 'Brak dist\iCableMirror\iCableMirror.exe. Uruchom najpierw build.bat.' }
 
+$built = (Get-Item (Join-Path $app 'iCableMirror.exe')).LastWriteTime
+$newer = Get-ChildItem (Join-Path $root 'icablemirror'), (Join-Path $root 'iCableMirror.spec'), (Join-Path $root 'requirements.lock') -File |
+    Where-Object LastWriteTime -gt $built
+if ($newer) { throw "Program jest starszy niż kod ($($newer.Name -join ', ')). Zbuduj go ponownie." }
+
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Force $files | Out-Null
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $files 'LICENSE.txt')
 Copy-Item (Join-Path $PSScriptRoot 'fonts') $out -Recurse
+& (Join-Path $root '.venv\Scripts\python.exe') (Join-Path $root 'tools\notices.py') (Join-Path $files 'THIRD-PARTY.txt')
+if ($LASTEXITCODE) { throw 'Nie udało się zebrać licencji bibliotek.' }
 
 $sources = 'icablemirror', 'tests', 'tools', 'site', 'package', 'README.md', 'README.pl.md', 'LICENSE', 'requirements.txt', 'requirements-build.txt',
     'requirements.lock', 'requirements-build.lock', '.github',
@@ -28,6 +35,7 @@ try {
     Copy-Item $app $bundle -Recurse
     Copy-Item (Join-Path $root 'package\*') $bundle
     Copy-Item (Join-Path $root 'LICENSE') (Join-Path $bundle 'LICENSE.txt')
+    Copy-Item (Join-Path $files 'THIRD-PARTY.txt') $bundle
     $zip = Join-Path $files "$name.zip"
     # Compress-Archive pakuje tysiące plików przez wiele minut, ZipFile robi to w kilka sekund.
     Add-Type -AssemblyName System.IO.Compression.FileSystem

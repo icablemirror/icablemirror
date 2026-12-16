@@ -65,7 +65,8 @@ class PhoneWindow:
         """Dokłada nad obrazem miejsce na pasek przycisków."""
         self._reserved = height
         self._window.minimum_size = MINIMUM_SIZE[0], MINIMUM_SIZE[1] + height
-        self._resize(self._normal)
+        if self.floating:
+            self._resize(self._normal)
 
     @property
     def handle(self) -> int:

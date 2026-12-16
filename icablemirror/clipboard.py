@@ -24,10 +24,15 @@ class Result:
     text: str | None = None
 
 
+def _clean(text: str) -> str:
+    """Usuwa znaki, których schowek Windows nie przyjmie: puste i niepełne pary surogatów."""
+    return text.replace("\0", "").encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+
+
 def parse(payload: bytes) -> Result:
     content = json.loads(payload)
     if text := content.get("text"):
-        return Result(tr("Skopiowano z iPhone'a"), text)
+        return Result(tr("Skopiowano z iPhone'a"), _clean(text))
     if content.get("image"):
         return Result(tr("Obsługiwany jest tylko tekst"))
     return Result(tr("Schowek iPhone'a jest pusty"))

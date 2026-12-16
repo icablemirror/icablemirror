@@ -73,18 +73,20 @@ no code that sends the Windows clipboard to the phone.
 ## Problems
 
 The window says why the phone is not visible. Logs are in `%LOCALAPPDATA%\iCableMirror`. They can contain your
-computer's name, so check them before you share them.
+computer's name and the phone's identifier, so check them before you share them.
 
 ## Running from source
 
 1. Install Python 3.12 (64-bit) and run `install.bat` once.
 2. Run `iCableMirror.bat`.
 
-`build.bat` builds the portable folder in `dist\iCableMirror`. Tests:
-`.venv\Scripts\python.exe -m unittest discover -s tests -t .`
+`build.bat` builds the portable folder in `dist\iCableMirror`. Tests, including a simulated phone that freezes and
+disconnects: `.venv\Scripts\python.exe -m unittest discover -s tests -t .`
+
+`tools\release.ps1` makes a full release from committed code: tests, clean build, a check of the finished program, packages.
 
 ## License
 
-GPL-3.0. Built on [pymobiledevice3](https://github.com/doronz88/pymobiledevice3). No warranty.
+GPL-3.0. Licenses of all included libraries are in `THIRD-PARTY.txt` in the download. Built on [pymobiledevice3](https://github.com/doronz88/pymobiledevice3). No warranty.
 
 An independent project, not affiliated with Apple. iPhone and iOS are trademarks of Apple Inc.

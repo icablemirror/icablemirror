@@ -8,6 +8,7 @@ from .geometry import HID_MAX
 
 STEP = 0.07 * HID_MAX  # przesunięcie na jeden ząbek rolki
 IDLE = 0.09  # sekundy bez ruchu, po których palec jest podnoszony
+GLIDE = 0.58  # część pozostałej drogi pokonywana w jednym kroku
 LOW, HIGH = 0.08 * HID_MAX, 0.92 * HID_MAX  # z dala od krawędzi, gdzie iOS ma gesty systemowe
 
 
@@ -27,11 +28,11 @@ class Wheel:
         self._last = time.monotonic()
 
     def update(self) -> None:
-        if not self._active or not self._control.idle:
+        if not self._active or not self._control.ready:
             return
         goal = tuple(max(min(LOW, o), min(max(HIGH, o), t)) for t, o in zip(self._target, self._origin))
         if max(abs(g - p) for g, p in zip(goal, self._position)) > 60:
-            self._position = tuple(p + (g - p) * 0.35 for p, g in zip(self._position, goal))
+            self._position = tuple(p + (g - p) * GLIDE for p, g in zip(self._position, goal))
             self._control.touch(self._rounded(), True)
         elif goal != self._target or time.monotonic() - self._last > IDLE:
             self.cancel()

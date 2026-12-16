@@ -283,6 +283,10 @@
     "pl": "Kod źródłowy pymobiledevice3",
     "en": "pymobiledevice3 source code"
   },
+  "third_party": {
+    "pl": "Licencje dołączonych bibliotek",
+    "en": "Licenses of included libraries"
+  },
   "gpl": {
     "pl": "Licencja GPL-3.0",
     "en": "GPL-3.0 license"
