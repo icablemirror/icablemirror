@@ -3,6 +3,10 @@
     "pl": "pl",
     "en": "en"
   },
+  "page_path": {
+    "pl": "",
+    "en": "en.html"
+  },
   "other_page": {
     "pl": "en.html",
     "en": "index.html"
@@ -269,7 +273,7 @@
   },
   "get": {
     "pl": "Pobierz iCableMirror",
-    "en": "Download iosMirror"
+    "en": "Download iCableMirror"
   },
   "license": {
     "pl": "Wolne oprogramowanie na licencji GPL-3.0, zbudowane na bibliotece pymobiledevice3. Bez gwarancji.",

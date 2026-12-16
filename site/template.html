@@ -7,8 +7,13 @@
 <meta name="description" content="[[description]]">
 <meta name="theme-color" content="#1443dc">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231443dc'/%3E%3Crect x='5' y='8' width='22' height='16' rx='3' fill='%23fff'/%3E%3Crect x='17' y='5' width='10' height='21' rx='3' fill='%23ff6a3d' stroke='%231443dc' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="alternate" hreflang="pl" href="index.html">
-<link rel="alternate" hreflang="en" href="en.html">
+<link rel="canonical" href="{{SITE}}/[[page_path]]">
+<link rel="alternate" hreflang="pl" href="{{SITE}}/">
+<link rel="alternate" hreflang="en" href="{{SITE}}/en.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="[[title]]">
+<meta property="og:description" content="[[description]]">
+<meta property="og:url" content="{{SITE}}/[[page_path]]">
 <style>
 @font-face { font-family: Onest; font-weight: 100 900; font-display: swap; src: url(fonts/onest-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
 @font-face { font-family: Onest; font-weight: 100 900; font-display: swap; src: url(fonts/onest-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+2212; }
@@ -301,7 +306,7 @@ footer { background: var(--deep); color: #cbd9ff; padding: 28px var(--pad); font
   <h1>[[heading]]</h1>
   <p class="sub">[[intro]]</p>
   <div class="go">
-    <a class="button" href="files/{{ZIP}}" download><svg width="22" height="22" aria-hidden="true"><use href="#save"/></svg>[[download]]</a>
+    <a class="button" href="{{REPO}}/releases/download/v{{VERSION}}/{{ZIP}}"><svg width="22" height="22" aria-hidden="true"><use href="#save"/></svg>[[download]]</a>
     <span class="facts">[[size_note]]</span>
   </div>
 
@@ -436,15 +441,15 @@ footer { background: var(--deep); color: #cbd9ff; padding: 28px var(--pad); font
     <svg class="badge" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="30" fill="#fff"/><rect x="14" y="31" width="90" height="66" rx="12" fill="#1443dc"/><rect x="22" y="39" width="74" height="50" rx="5" fill="#cfe3ff"/><rect x="60" y="11" width="54" height="106" rx="16" fill="#fff"/><rect x="66" y="17" width="42" height="94" rx="11" fill="#ff6a3d"/><rect x="79" y="23" width="16" height="5" rx="2.500" fill="#fff"/></svg>
     <h2>[[get]]</h2>
     <p class="lead">[[license]]</p>
-    <div class="go"><a class="button" href="files/{{ZIP}}" download><svg width="22" height="22" aria-hidden="true"><use href="#save"/></svg>[[download]]</a></div>
+    <div class="go"><a class="button" href="{{REPO}}/releases/download/v{{VERSION}}/{{ZIP}}"><svg width="22" height="22" aria-hidden="true"><use href="#save"/></svg>[[download]]</a></div>
   </div>
   <div class="files">
     <ul>
-      <li><a href="files/{{ZIP}}" download>iCableMirror {{VERSION}}<span>zip, {{SIZE}} MB</span></a></li>
-      <li><a href="files/iCableMirror-src.zip" download>[[src]]<span>zip</span></a></li>
-      <li><a href="files/{{PMD3}}" download>[[src_lib]]<span>tar.gz</span></a></li>
-      <li><a href="files/LICENSE.txt">[[gpl]]<span>txt</span></a></li>
-      <li><a href="files/THIRD-PARTY.txt">[[third_party]]<span>txt</span></a></li>
+      <li><a href="{{REPO}}/releases/download/v{{VERSION}}/{{ZIP}}">iCableMirror {{VERSION}}<span>zip, {{SIZE}} MB</span></a></li>
+      <li><a href="{{REPO}}">[[src]]<span>GitHub</span></a></li>
+      <li><a href="{{REPO}}/releases/download/v{{VERSION}}/{{PMD3}}">[[src_lib]]<span>tar.gz</span></a></li>
+      <li><a href="LICENSE.txt">[[gpl]]<span>txt</span></a></li>
+      <li><a href="THIRD-PARTY.txt">[[third_party]]<span>txt</span></a></li>
     </ul>
     <p class="hash">SHA-256: {{HASH}}</p>
   </div>

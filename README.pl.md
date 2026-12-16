@@ -30,7 +30,7 @@ Nie są potrzebne: uprawnienia administratora, konto deweloperskie Apple ani roz
 ## Wersja przenośna
 
 Folder `dist\iCableMirror` działa bez instalacji: wystarczy go skopiować i uruchomić `iCableMirror.exe`. Buduje go
-`build.bat` (po `install.bat`). `site\build-site.ps1` składa stronę z gotową paczką zip w `dist\site`.
+`build.bat` (po `install.bat`). `tools\package.ps1` składa pliki wydania w `dist\release`, a `site\build-site.ps1` stronę w `dist\site`.
 Program nie jest podpisany, więc Windows może pokazać ostrzeżenie.
 
 ## Instalacja ze źródeł

@@ -12,6 +12,7 @@ try {
     & $python -m PyInstaller --noconfirm --clean --log-level WARN iCableMirror.spec
     if ($LASTEXITCODE) { throw 'Budowanie nie powiodło się.' }
     & (Join-Path $PSScriptRoot 'check-exe.ps1')
+    & (Join-Path $PSScriptRoot 'package.ps1')
     & (Join-Path $root 'site\build-site.ps1')
     "Wydanie z wersji kodu $(git rev-parse --short HEAD)"
 } finally { Pop-Location }
