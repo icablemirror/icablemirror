@@ -117,7 +117,7 @@ WITHOUT AN IPHONE
 The window opens and asks you to connect one. This is expected. A video shows the program with a real iPhone: {{VIDEO}}
 
 NETWORK
-To prepare the phone, the program downloads Apple's developer disk image from github.com/doronz88/DeveloperDiskImage and has it signed by Apple at gs.apple.com over HTTPS. These files are installed on the iPhone only. Nothing downloaded is run on Windows.
+To prepare the phone, the program downloads Apple's developer disk image from github.com/doronz88/DeveloperDiskImage (a third-party repository, not run by Apple) and has it signed by Apple at gs.apple.com over HTTPS. These files are installed on the iPhone only. Nothing downloaded is run on Windows.
 
 PROCESS LAUNCH
 The program starts only its own executable as a helper. Links open Microsoft Store or Apple Devices.

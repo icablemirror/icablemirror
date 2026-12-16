@@ -492,8 +492,8 @@
     "en": "Only to prepare the iPhone for showing its screen. It then contacts two servers:"
   },
   "policy_github": {
-    "pl": "<b>GitHub</b>: pobiera pliki deweloperskie Apple potrzebne do podglądu ekranu. Nie wysyła przy tym danych o telefonie.",
-    "en": "<b>GitHub</b>: it downloads Apple’s developer files needed to show the screen. No data about the phone is sent."
+    "pl": "<b>GitHub</b>: pobiera pliki potrzebne do podglądu ekranu. Stworzyło je Apple, ale <a href=\"https://github.com/doronz88/DeveloperDiskImage\">repozytorium</a> prowadzi autor biblioteki pymobiledevice3, niezależny od Apple. Program nie wysyła przy tym danych o telefonie.",
+    "en": "<b>GitHub</b>: it downloads the files needed to show the screen. Apple made them, but the <a href=\"https://github.com/doronz88/DeveloperDiskImage\">repository</a> is run by the author of the pymobiledevice3 library, who is independent of Apple. No data about the phone is sent."
   },
   "policy_apple": {
     "pl": "<b>Apple</b>: wysyła szyfrowanym połączeniem identyfikatory urządzenia i jego układu oraz jednorazowy kod, a Apple odsyła zgodę na użycie tych plików na Twoim telefonie. Nie ma tam Twojego imienia, konta Apple ani treści z telefonu.",
