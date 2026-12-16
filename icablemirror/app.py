@@ -46,7 +46,8 @@ BUTTON_SHORTCUTS = {
 
 class App:
     def __init__(self, log_dir: Path) -> None:
-        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        # PerMonitorV2; gotowy exe ma to samo w manifeście, a wtedy wywołanie nic nie zmienia
+        ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
         taskbar.identify()
         pygame.init()
         self._settings_path = log_dir / "settings.json"

@@ -4,6 +4,7 @@ from importlib.metadata import PackageNotFoundError, distribution
 
 from pathlib import Path
 
+from PyInstaller.utils.win32 import winmanifest
 from PyInstaller.utils.hooks import collect_all, collect_data_files, copy_metadata
 
 from PyInstaller.utils.win32.versioninfo import (
@@ -81,6 +82,13 @@ def needed(entry):
 
 
 a.binaries = [entry for entry in a.binaries if needed(entry)]
+# Sklep sprawdza, czy program zapowiada ostry obraz na ekranach o dużej rozdzielczości w manifeście.
+MANIFEST = winmanifest._DEFAULT_MANIFEST_XML.decode().replace(
+    "<windowsSettings>",
+    '<windowsSettings><dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">'
+    "PerMonitorV2</dpiAwareness>",
+)
+
 exe = EXE(
     PYZ(a.pure),
     a.scripts,
@@ -88,6 +96,7 @@ exe = EXE(
     name="iCableMirror",
     console=False,
     icon="icablemirror/icon.ico",
+    manifest=MANIFEST,
     version=VSVersionInfo(
         ffi=FixedFileInfo(filevers=NUMBERS, prodvers=NUMBERS),
         kids=[
