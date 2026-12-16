@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import pygame
 from pymobiledevice3.lockdown import UsbmuxLockdownClient
 from pymobiledevice3.services.amfi import AmfiService
 
@@ -17,6 +18,7 @@ from icablemirror.geometry import HID_MAX, effective_rotation, fit, snap, to_tou
 from icablemirror.i18n import ENGLISH
 from icablemirror.settings import Settings
 from icablemirror.stopsignal import StopSignal
+from icablemirror.toolbar import BUTTONS, Toolbar
 from icablemirror.video import read_message
 from icablemirror.wheel import Wheel
 
@@ -55,6 +57,26 @@ class SnapTest(unittest.TestCase):
         self.assertEqual(snap((600, 1000), (500, 1000), (500, 1000)), (600, 1200))
         self.assertEqual(snap((500, 800), (500, 1000), (500, 1000)), (400, 800))
         self.assertEqual(snap((500, 1000), (500, 1000), (500, 1000)), (500, 1000))
+
+
+class ToolbarTest(unittest.TestCase):
+    def setUp(self):
+        pygame.font.init()
+        self.bar = Toolbar(1)
+
+    def test_click_needs_press_and_release_on_the_same_button(self):
+        first, second = (box.center for _, box in self.bar.layout(500)[:2])
+        self.bar.press(first, 500)
+        self.assertEqual(self.bar.release(first, 500), BUTTONS[0])
+        self.bar.press(first, 500)
+        self.assertIsNone(self.bar.release(second, 500))
+        self.assertIsNone(self.bar.release(first, 500))
+
+    def test_buttons_stay_inside_a_narrow_window(self):
+        for width in (180, 300, 1000):
+            boxes = [box for _, box in self.bar.layout(width)]
+            self.assertGreaterEqual(boxes[0].left, 0)
+            self.assertLessEqual(boxes[-1].right, width)
 
 
 class SettingsTest(unittest.TestCase):

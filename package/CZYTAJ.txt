@@ -15,6 +15,7 @@ WYMAGANIA
 - internet przy pierwszym uruchomieniu i po restarcie telefonu
 
 STEROWANIE
+Najważniejsze funkcje mają przyciski na pasku nad obrazem. Skróty (lewy Alt):
 Lewy przycisk, rolka    dotyk, przewijanie
 Prawy przycisk          ekran główny
 Alt+S                   przełącznik aplikacji

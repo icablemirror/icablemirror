@@ -20,6 +20,7 @@ from .control import Control
 from .geometry import effective_rotation, fit, snap, to_touch
 from .i18n import tr
 from .settings import Settings
+from .toolbar import Button, Toolbar
 from .video import VideoClient
 from .wheel import Wheel
 
@@ -44,7 +45,6 @@ BUTTON_SHORTCUTS = {
 }
 
 
-
 class _MonitorInfo(ctypes.Structure):
     _fields_ = [
         ("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD),
@@ -58,7 +58,7 @@ _user.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(_MonitorInfo
 _user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
 _user.MonitorFromPoint.restype = wintypes.HMONITOR
 _user.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
-_user.IsZoomed.argtypes = _user.IsIconic.argtypes = [wintypes.HWND]
+_user.GetDpiForWindow.argtypes = _user.IsZoomed.argtypes = _user.IsIconic.argtypes = [wintypes.HWND]
 
 
 def on_screen(position: tuple[int, int], width: int) -> bool:
@@ -93,6 +93,8 @@ class App:
         self._settings_path = log_dir / "settings.json"
         self._settings = Settings.load(self._settings_path)
         self._window = self._open_window()
+        self._toolbar = Toolbar(_user.GetDpiForWindow(self._window.handle) / 96)
+        self._window.minimum_size = MINIMUM_SIZE[0], MINIMUM_SIZE[1] + self._toolbar.height
         instance.mark(self._window.handle)
         self._font = pygame.font.SysFont("segoeui", 20)
         self._backend = Backend(log_dir)
@@ -116,9 +118,11 @@ class App:
         self._pending = False
         self._held: set[int] = set()
         self._fullscreen = False
-        self._normal_size = self._window.size  # ostatni rozmiar ustalony przez program
         self._resized = False
         self._shown = 0
+        self._shown_sequence: object = None
+        self._normal_size = self._window.size  # ostatni rozmiar obrazu ustalony przez program
+        self._resize(self._normal_size)  # okno otwarto bez miejsca na pasek
 
     def _open_window(self) -> pygame.Window:
         desktop = pygame.display.get_desktop_sizes()[0]
@@ -128,7 +132,6 @@ class App:
         if position is None or not on_screen(position, size[0]):
             position = pygame.WINDOWPOS_CENTERED
         window = pygame.Window(TITLE, size, position, resizable=True, always_on_top=self._settings.on_top)
-        window.minimum_size = MINIMUM_SIZE
         window.set_icon(pygame.image.load(Path(__file__).with_name("icon.png")))
         return window
 
@@ -173,7 +176,11 @@ class App:
         sequence, frame = self._video.latest()
         status = self._backend.status
         notice = self._notice if time.monotonic() < self._notice_until else ""
-        state = (sequence, self._window.size, self._video.rotation, None if frame else status, notice)
+        active = self._active_buttons
+        state = (
+            sequence, self._window.size, self._video.rotation, None if frame else status, notice,
+            self._toolbar.state, active,
+        )
         if state == self._drawn:
             return
         self._drawn = state
@@ -184,9 +191,11 @@ class App:
             self._draw_status(screen, status)
         else:
             screen = self._draw_frame(frame)
-            self._shown += 1
+            self._shown += sequence != self._shown_sequence
+            self._shown_sequence = sequence
         if notice:
             self._draw_notice(screen, notice)
+        self._toolbar.draw(screen, self._live, active)
         self._window.flip()
 
     def _draw_frame(self, frame) -> pygame.Surface:
@@ -200,7 +209,9 @@ class App:
         self._content = size
         screen = self._window.get_surface()
         screen.fill(BACKGROUND)
-        self._rect = x, y, w, h = fit(screen.get_size(), size)
+        x, y, w, h = fit(self._view, size)
+        y += self._toolbar.height
+        self._rect = x, y, w, h
         screen.blit(to_surface(self._scaler, frame, (h, w) if sideways else (w, h), rotation), (x, y))
         return screen
 
@@ -235,6 +246,8 @@ class App:
             self._resized = True
         elif event.type == pygame.WINDOWFOCUSLOST:
             self._release_all()
+        elif event.type == pygame.WINDOWLEAVE:
+            self._toolbar.move(None, 0)
         elif event.type == pygame.KEYDOWN:
             self._key_down(event)
         elif event.type == pygame.KEYUP:
@@ -243,8 +256,35 @@ class App:
                 self._send_keys()
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self._release_touch()
-        elif self._live:
-            self._handle_pointer(event)
+            if button := self._toolbar.release(event.pos, self._window.size[0]):
+                self._click(button)
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.pos[1] < self._toolbar.height:
+            if event.button == 1:
+                self._toolbar.press(event.pos, self._window.size[0])
+        else:
+            if event.type == pygame.MOUSEMOTION:
+                self._toolbar.move(None if self._touching else event.pos, self._window.size[0])
+            if self._live:
+                self._handle_pointer(event)
+
+    @property
+    def _active_buttons(self) -> set[str]:
+        states = {"sound": self._settings.sound, "on_top": self._settings.on_top, "fullscreen": self._fullscreen}
+        return {name for name, on in states.items() if on}
+
+    def _click(self, button: Button) -> None:
+        if button.needs_phone and not self._live:
+            return
+        {
+            "home": lambda: self._control.button("home"),
+            "switcher": lambda: self._control.app_switcher(self._rotation),
+            "sound": self._toggle_sound,
+            "copy": self._clipboard.request,
+            "screenshot": self._screenshot,
+            "lock": lambda: self._control.button("lock"),
+            "on_top": self._toggle_on_top,
+            "fullscreen": self._toggle_fullscreen,
+        }[button.name]()
 
     def _handle_pointer(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN:
@@ -336,6 +376,12 @@ class App:
         return bool(_user.IsIconic(self._window.handle))
 
     @property
+    def _view(self) -> tuple[int, int]:
+        """Miejsce na obraz: okno bez paska przycisków."""
+        width, height = self._window.size
+        return width, max(1, height - self._toolbar.height)
+
+    @property
     def _floating(self) -> bool:
         """Zwykłe okno, którego rozmiar wolno zmieniać."""
         return not (self._fullscreen or self._minimized or _user.IsZoomed(self._window.handle))
@@ -344,11 +390,13 @@ class App:
         """Zmienia rozmiar obrazu i pilnuje, żeby całe okno zostało na swoim monitorze."""
         area, frame = work_area(self._window.handle), wintypes.RECT()
         _user.GetWindowRect(self._window.handle, ctypes.byref(frame))
-        extra_w = frame.right - frame.left - self._window.size[0]  # ramka i pasek tytułu
-        extra_h = frame.bottom - frame.top - self._window.size[1]
+        view = self._view
+        extra_w = frame.right - frame.left - view[0]  # ramka, pasek tytułu i pasek przycisków
+        extra_h = frame.bottom - frame.top - view[1]
         room = area.right - area.left - extra_w, area.bottom - area.top - extra_h
         scale = min(1, room[0] / size[0], room[1] / size[1])
-        self._window.size = self._normal_size = int(size[0] * scale), int(size[1] * scale)
+        width, height = self._normal_size = int(size[0] * scale), int(size[1] * scale)
+        self._window.size = width, height + self._toolbar.height
         _user.GetWindowRect(self._window.handle, ctypes.byref(frame))
         x, y = self._window.position
         left = min(0, area.right - frame.right) or max(0, area.left - frame.left)
@@ -370,15 +418,15 @@ class App:
             return
         self._resized = False
         if self._live and self._floating:
-            size = snap(self._window.size, self._normal_size, self._content)
-            if size != self._window.size:
+            size = snap(self._view, self._normal_size, self._content)
+            if size != self._view:
                 self._resize(size)
-            self._normal_size = self._window.size
+            self._normal_size = self._view
 
     def _remember_window(self) -> None:
         if self._floating:
             self._settings.position = tuple(self._window.position)
-            self._settings.height = max(self._window.size)
+            self._settings.height = max(self._view)
 
     def _toggle_fullscreen(self) -> None:
         self._release_all()

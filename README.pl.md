@@ -42,6 +42,9 @@ Po przeniesieniu folderu usuń `.venv` i uruchom `install.bat` ponownie.
 
 ## Sterowanie
 
+Na pasku nad obrazem są przyciski: ekran główny, przełącznik aplikacji, dźwięk, kopiowanie tekstu, zrzut ekranu, blokada
+telefonu, okno na wierzchu i pełny ekran. Wskaż przycisk, a zobaczysz opis i skrót.
+
 | Akcja | Efekt |
 |---|---|
 | Lewy przycisk, przeciąganie | Dotyk, przesunięcie |

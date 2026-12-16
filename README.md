@@ -39,6 +39,9 @@ sharing icon; connecting again and closing the program, or restarting the phone,
 
 ## Controls
 
+The bar above the picture has buttons for the Home Screen, App Switcher, sound, copying text, screenshots, locking the
+phone, keeping the window on top and full screen. Point at a button to see what it does and its shortcut.
+
 | Action | Result |
 |---|---|
 | Left button, drag | Touch, swipe |

@@ -61,6 +61,8 @@ nav .pillbtn:hover { text-decoration: none; translate: 0 -1px; }
 .win { position: absolute; background: #fff; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1px #0a163824, 0 22px 44px -10px #0a163890; text-align: left; color: var(--ink); }
 .bar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 11px; background: #f3f6fc; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .bar svg { margin-left: auto; flex: none; }
+.tools { height: 24px; background: #181a20; }
+.tools svg { display: block; width: 100%; height: 100%; }
 .note { left: 6.5%; top: 12%; width: 44%; height: 58%; }
 .note > div:last-child { padding: 20px 24px; display: grid; gap: 13px; font-size: 15px; line-height: 1.45; }
 .note b { font-size: 22px; letter-spacing: -.02em; }
@@ -131,10 +133,10 @@ nav .pillbtn:hover { text-decoration: none; translate: 0 -1px; }
 .film .button { margin-top: 28px; color: #2c2560; box-shadow: 0 2px 0 #cdb9e6, 0 14px 30px -10px #160f3ab0; }
 .stage { position: relative; container-type: inline-size; height: auto; }
 .stage::before { content: ""; display: block; height: 72cqw; padding-top: 72%; height: 0; }
-.tw { position: absolute; left: 34cqw; top: 1cqw; width: 30cqw; height: calc(64.9cqw + 30px); background: #fff; color: var(--ink); border-radius: 11px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 30px 60px -16px #160f3ad0; transition: all .7s cubic-bezier(.6, 0, .15, 1); }
+.tw { position: absolute; left: 34cqw; top: 1cqw; width: 30cqw; height: calc(64.9cqw + 54px); background: #fff; color: var(--ink); border-radius: 11px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 30px 60px -16px #160f3ad0; transition: all .7s cubic-bezier(.6, 0, .15, 1); }
 .tv { position: relative; flex: 1; background: #0b0a1c; display: grid; align-items: center; }
 .tv > svg { width: 100%; height: auto; aspect-ratio: 844 / 390; }
-.wide .tw { left: 0; top: 8cqw; width: 88cqw; height: calc(40.7cqw + 30px); }
+.wide .tw { left: 0; top: 8cqw; width: 88cqw; height: calc(40.7cqw + 54px); }
 .ctl { position: absolute; inset: auto 3% 4%; display: flex; align-items: center; gap: 14px; }
 .ctl i { width: 0; height: 0; border: solid transparent; border-width: 9px 0 9px 15px; border-left-color: #fff; }
 .ctl b { flex: 1; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #ff6a3d 42%, #ffffff66 0); }
@@ -280,6 +282,7 @@ footer { background: var(--deep); color: #cbd9ff; padding: 28px var(--pad); font
   <symbol id="ok" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="#1443dc"/><path d="m8.500 15.500 4.500 4.500 8.500-9.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5.500-5L12 15.500 17.500 10M4 20.500h16" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="winbtn" viewBox="0 0 60 10"><path d="M1 5h9M26 1h8v8h-8zM50 1l8 8m0-8-8 8" fill="none" stroke="#43506f" stroke-width="1.300"/></symbol>
+  <symbol id="tools" viewBox="0 0 192 24"><g fill="none" stroke="#e1e4ea" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round"><path d="m6 12 6-6 6 6M8 10.500V18h8v-7.500"/><path d="M31 9h8v6h-8zM31 6h8M31 18h8M42 6v12"/><path d="M54 10v4h3l4 3.500v-11L57 10zM63.500 9.500q2 2.500 0 5M66 7.500q3.500 4.500 0 9"/><path d="M82 9V6h7v9h-3M79 9h7v9h-7z"/><path d="M102 8.500h3L106.500 6h3l1.500 2.500h3V17h-12z"/><circle cx="108" cy="12.500" r="2.500"/><path d="M127.500 11h9v7h-9zM129.500 11V9a2.500 2.500 0 0 1 5 0v2"/><path d="M150 12h4M154 8.500v7M154 10h6M154 14h6M160 8.500v7"/><path d="m174.500 17.500 11-11M181 6.500h4.500V11M174.500 13v4.500h4.500"/></g></symbol>
   <symbol id="mark" viewBox="0 0 34 30"><rect x="1" y="5" width="28" height="20" rx="4" fill="#fff"/><rect x="18" y="1" width="14" height="28" rx="4" fill="#ff6a3d" stroke="#1443dc" stroke-width="2"/></symbol>
 </svg>
 
@@ -311,6 +314,7 @@ footer { background: var(--deep); color: #cbd9ff; padding: 28px var(--pad); font
       </div>
       <div class="win mirror">
         <div class="bar">iPhone<svg width="60" height="10" aria-hidden="true"><use href="#winbtn"/></svg></div>
+        <div class="tools"><svg aria-hidden="true"><use href="#tools"/></svg></div>
         <div class="screen" id="pc"></div>
       </div>
       <div class="task" aria-hidden="true"><i style="--c:#1d55e6"></i><i style="--c:#ffb648"></i><i style="--c:#2c2560"></i><i class="on" style="--c:#ff6a3d"></i></div>
@@ -377,7 +381,7 @@ footer { background: var(--deep); color: #cbd9ff; padding: 28px var(--pad); font
     <button class="button" id="turn" type="button"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.300L20.500 9M20.500 3.500V9H15M20 12a8 8 0 0 1-14 5.300L3.500 15M3.500 20.500V15H9" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>[[turn]]</button>
   </div>
   <div class="stage wide" id="stage" aria-hidden="true">
-    <div class="tw"><div class="bar">iPhone<svg width="60" height="10"><use href="#winbtn"/></svg></div><div class="tv"><svg><use href="#sail"/></svg><div class="ctl"><i></i><span class="eq"><u></u><u></u><u></u><u></u><u></u></span><b></b></div></div></div>
+    <div class="tw"><div class="bar">iPhone<svg width="60" height="10"><use href="#winbtn"/></svg></div><div class="tools"><svg aria-hidden="true"><use href="#tools"/></svg></div><div class="tv"><svg><use href="#sail"/></svg><div class="ctl"><i></i><span class="eq"><u></u><u></u><u></u><u></u><u></u></span><b></b></div></div></div>
     <div class="tp"><div class="ts"><div class="flat"><svg><use href="#sail"/></svg></div><div class="tall"><svg><use href="#sail"/></svg></div></div></div>
   </div>
 </div></section>
@@ -414,7 +418,7 @@ footer { background: var(--deep); color: #cbd9ff; padding: 28px var(--pad); font
 
 <section class="band keys" id="keys"><div class="in">
   <div class="say"><h2>[[controls]]</h2><p class="lead">[[controls_lead]]</p></div>
-  <div class="peek" id="peek" aria-hidden="true"><div class="win"><div class="bar">iPhone<svg width="60" height="10"><use href="#winbtn"/></svg></div><div class="screen" id="show"></div></div></div>
+  <div class="peek" id="peek" aria-hidden="true"><div class="win"><div class="bar">iPhone<svg width="60" height="10"><use href="#winbtn"/></svg></div><div class="tools"><svg aria-hidden="true"><use href="#tools"/></svg></div><div class="screen" id="show"></div></div></div>
   <ul id="acts">
     <li><button type="button" data-act="home">[[k1]]<span><kbd>[[right]]</kbd></span></button></li>
     <li><button type="button" data-act="switch">[[k2]]<span><kbd>Alt</kbd><kbd>S</kbd></span></button></li>

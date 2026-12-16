@@ -220,16 +220,16 @@
     "en": "Open iCableMirror.exe from the extracted folder. The first time, preparing the phone takes about half a minute. When you finish, close the window, then unplug the cable."
   },
   "unsigned": {
-    "pl": "Program nie jest podpisany cyfrowo, więc Windows może pokazać ostrzeżenie. Na komputerze służbowym zapytaj najpierw dział IT.",
-    "en": "The program is not digitally signed, so Windows may show a warning. On a work computer, ask your IT department first."
+    "pl": "Przy pierwszym uruchomieniu Windows może ostrzec, że nie zna wydawcy, bo program nie ma płatnego podpisu cyfrowego. Kliknij „Więcej informacji”, a potem „Uruchom mimo to”. Na komputerze służbowym najpierw zapytaj dział IT, czy możesz go używać.",
+    "en": "The first time you run it, Windows may warn that it does not know the publisher, because the program has no paid digital signature. Click “More info”, then “Run anyway”. On a work computer, ask your IT department first whether you may use it."
   },
   "controls": {
     "pl": "Skróty, które warto znać",
     "en": "Shortcuts worth knowing"
   },
   "controls_lead": {
-    "pl": "Wskaż skrót, a okno pokaże, co robi. Używaj lewego Alta, bo prawy służy na iPhonie do polskich znaków.",
-    "en": "Point at a shortcut and the window shows what it does. Use the left Alt key: the right one types accented letters on the iPhone."
+    "pl": "Wskaż skrót, a okno pokaże, co robi. Używaj lewego Alta, bo prawy służy na iPhonie do polskich znaków. Najważniejsze mają też przyciski nad obrazem.",
+    "en": "Point at a shortcut and the window shows what it does. Use the left Alt key: the right one types accented letters on the iPhone. The main ones also have buttons above the picture."
   },
   "right": {
     "pl": "Prawy przycisk",

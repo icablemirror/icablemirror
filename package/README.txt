@@ -15,6 +15,7 @@ REQUIREMENTS
 - internet access on first use and after a phone restart
 
 CONTROLS
+The main functions have buttons on the bar above the picture. Shortcuts (left Alt):
 Left button, wheel      touch, scroll
 Right button            Home Screen
 Alt+S                   App Switcher

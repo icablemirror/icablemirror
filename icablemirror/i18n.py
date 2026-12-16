@@ -32,6 +32,16 @@ ENGLISH = {
     "Okno nie jest już na wierzchu": "Window no longer on top",
     "Zapisano w folderze Obrazy": "Saved to your Pictures folder",
     "Nie udało się pobrać schowka": "Could not get the clipboard",
+    "Ekran główny": "Home Screen",
+    "Przełącznik aplikacji": "App Switcher",
+    "Włącz dźwięk": "Turn sound on",
+    "Wyłącz dźwięk": "Turn sound off",
+    "Pobierz tekst ze schowka": "Copy text from iPhone",
+    "Zrzut ekranu": "Screenshot",
+    "Zablokuj telefon": "Lock the phone",
+    "Odepnij okno z wierzchu": "Stop keeping window on top",
+    "Pełny ekran": "Full screen",
+    "Zamknij pełny ekran": "Exit full screen",
 }
 
 
