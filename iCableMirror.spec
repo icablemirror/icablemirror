@@ -41,30 +41,45 @@ def import_packages(dist):
     }
 
 
-# Narzędzia programistyczne z zależności IPythona: tysiące plików, których program nie używa.
-UNUSED = {"jedi", "parso", "setuptools"}
+# Narzędzia programistyczne i instalacyjne z zależności: tysiące plików, których program nie używa.
+UNUSED = {"jedi", "parso", "setuptools", "pip", "adodbapi", "isapi", "pythonwin", "win32com", "win32comext"}
+# Dźwięk odtwarza Windows, a ikona jest w BMP, więc z pygame wystarczą okno i czcionki.
+UNUSED_PYGAME = {f"pygame.{name}" for name in ("mixer", "mixer_music", "imageext", "_freetype", "freetype", "ftfont")}
+PYGAME_LIBRARIES = {"sdl2.dll", "sdl2_ttf.dll", "freetype.dll"}
+REPLACED = {"pytun_pmd3"}  # zamiast niej folder stubs
 
-datas, binaries, hiddenimports = [("icablemirror/icon.png", "icablemirror")], [], []
+datas, binaries, hiddenimports = [("icablemirror/icon.bmp", "icablemirror")], [], []
 # Pakiety ładowane dynamicznie: polecenia CLI, zasoby podglądu i biblioteki natywne tunelu.
-for package in ("pymobiledevice3", "developer_disk_image", "pytun_pmd3", "qh3", "sslpsk_pmd3", "typer_injector"):
+for package in ("pymobiledevice3", "developer_disk_image", "qh3", "sslpsk_pmd3", "typer_injector"):
     d, b, h = collect_all(package)
     datas += d
     binaries += b
     hiddenimports += h
 # Wiele zależności czyta własne pliki danych przy imporcie (np. pykdebugparser).
 for dist in dependencies("pymobiledevice3"):
-    for package in import_packages(dist) - UNUSED:
+    for package in import_packages(dist) - UNUSED - REPLACED:
         datas += collect_data_files(package)
 datas += copy_metadata("pymobiledevice3", recursive=True)
 
 a = Analysis(
     ["icablemirror/__main__.py"],
-    pathex=["."],
+    pathex=["stubs", "."],  # stubs ma pierwszeństwo przed zainstalowanymi pakietami
     datas=datas,
     binaries=binaries,
     hiddenimports=hiddenimports,
-    excludes=["tkinter", "matplotlib", "numpy", *UNUSED],
+    excludes=["tkinter", "matplotlib", "numpy", *UNUSED, *UNUSED_PYGAME],
 )
+
+
+def needed(entry):
+    """Hak pygame dokłada wszystkie jego biblioteki DLL, także nieużywane kodeki."""
+    source = Path(entry[1])
+    if source.suffix.lower() != ".dll" or source.parent.name != "pygame":
+        return True
+    return source.name.lower() in PYGAME_LIBRARIES
+
+
+a.binaries = [entry for entry in a.binaries if needed(entry)]
 exe = EXE(
     PYZ(a.pure),
     a.scripts,

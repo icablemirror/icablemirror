@@ -56,7 +56,7 @@ class PhoneWindow:
         if position is None or not _on_screen(position, size[0]):
             position = pygame.WINDOWPOS_CENTERED
         self._window = pygame.Window(title, size, position, resizable=True, always_on_top=settings.on_top)
-        self._window.set_icon(pygame.image.load(Path(__file__).with_name("icon.png")))
+        self._window.set_icon(pygame.image.load(Path(__file__).with_name("icon.bmp")))
         self._reserved = 0
         self._normal = size  # ostatni rozmiar obrazu ustalony przez program
         self.fullscreen = False

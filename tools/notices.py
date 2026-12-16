@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RULE = "=" * 80
+NOT_SHIPPED = {"pytun-pmd3"}  # w programie zastępuje ją folder stubs
 INTRO = """iCableMirror: third-party software
 
 iCableMirror is free software under GPL-3.0 (LICENSE.txt). It includes the components
@@ -22,8 +23,8 @@ Native libraries inside the "av" package (PyAV)
                                                  https://github.com/PyAV-Org/pyav-ffmpeg
 
 Native libraries inside the "pygame-ce" package
-  SDL2, SDL2_image, SDL2_mixer, SDL2_ttf (zlib licence)   https://github.com/libsdl-org
-  FreeType, libogg, Opus, libwebp
+  SDL2, SDL2_ttf (zlib licence)                  https://github.com/libsdl-org
+  FreeType
   Source and build recipes: https://github.com/pygame-community/pygame-ce
 
 Program runtime
@@ -54,10 +55,11 @@ def licence_texts(dist: Distribution) -> list[str]:
 def main(target: Path) -> None:
     lines = (ROOT / "requirements.lock").read_text("utf-8").splitlines()
     packages = [distribution(line.partition("==")[0]) for line in lines if "==" in line]
-    for dist, line in zip(packages, (line for line in lines if "==" in line)):
+    for dist, line in zip(packages, (line for line in lines if "==" in line), strict=True):
         wanted = line.partition("==")[2].split()[0]
         if dist.version != wanted:
             raise SystemExit(f"{dist.name}: zainstalowana wersja {dist.version}, a w requirements.lock {wanted}")
+    packages = [d for d in packages if d.name.lower().replace("_", "-") not in NOT_SHIPPED]
     parts = [INTRO, "Python packages"]
     parts += [f"  {d.name} {d.version}: {licence_name(d)}" for d in packages]
     for dist in packages:

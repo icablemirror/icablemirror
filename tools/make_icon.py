@@ -1,4 +1,4 @@
-"""Rysuje ikonę programu: icablemirror/icon.png i icon.ico. Uruchamiać po zmianie znaku."""
+"""Rysuje ikonę programu: icablemirror/icon.bmp i icon.ico. Uruchamiać po zmianie znaku."""
 
 import io
 import struct
@@ -39,4 +39,4 @@ for size, data in zip(sizes, images):
     directory += struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(data), offset)
     offset += len(data)
 (OUT / "icon.ico").write_bytes(directory + b"".join(images))
-(OUT / "icon.png").write_bytes(images[-1])
+pygame.image.save(draw(128), OUT / "icon.bmp")  # BMP wczyta się bez SDL_image i jej kodeków

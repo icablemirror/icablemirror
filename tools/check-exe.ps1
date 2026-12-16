@@ -1,4 +1,4 @@
-# Sprawdza gotowy program: wersję, proces pomocniczy i otwarcie okna.
+# Sprawdza gotowy program: zawartość paczki, wersję, proces pomocniczy i otwarcie okna.
 param([string]$Exe = (Join-Path (Split-Path $PSScriptRoot) 'dist\iCableMirror\iCableMirror.exe'))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -7,6 +7,11 @@ if (Get-Process iCableMirror -ErrorAction SilentlyContinue) { throw 'iCableMirro
 $version = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'icablemirror\__init__.py')), '__version__ = "(.+?)"').Groups[1].Value
 $built = (Get-Item $Exe).VersionInfo.ProductVersion
 if ($built -ne $version) { throw "Program ma wersję $built, a kod $version." }
+
+$python = Join-Path $root '.venv\Scripts\python.exe'
+if (-not (Test-Path $python)) { $python = 'python' }  # serwer testów nie ma .venv
+& $python (Join-Path $PSScriptRoot 'check_package.py') (Split-Path $Exe)
+if ($LASTEXITCODE) { throw 'Paczka zawiera pliki, których nie powinno w niej być.' }
 
 $output = [IO.Path]::GetTempFileName()
 try {

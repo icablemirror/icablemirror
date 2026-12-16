@@ -12,7 +12,7 @@ from pathlib import Path
 import pygame
 from av.video.reformatter import VideoReformatter
 
-from . import instance
+from . import instance, taskbar
 from .audio import AudioClient
 from .backend import Backend
 from .clipboard import PhoneClipboard
@@ -47,7 +47,7 @@ BUTTON_SHORTCUTS = {
 class App:
     def __init__(self, log_dir: Path) -> None:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("iCableMirror")
+        taskbar.identify()
         pygame.init()
         self._settings_path = log_dir / "settings.json"
         self._settings = Settings.load(self._settings_path)

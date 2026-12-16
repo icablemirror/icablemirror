@@ -33,6 +33,11 @@ READY_LIMIT = 60  # sekundy na uruchomienie serwera strumienia
 PICTURE_LIMIT = 40  # sekundy bez obrazu; serwer w tym czasie sam dwa razy ponawia sesję
 RETRY_DELAY = 3
 SERVICE_LIMIT = 3  # sekundy na odpowiedź usługi Apple
+ENGINE_ENVIRONMENT = {
+    "PYTHONIOENCODING": "utf-8",
+    "NO_COLOR": "1",
+    "PYMOBILEDEVICE3_DEFAULT_FALLBACK": "userspace",  # tunel bez sterownika i bez uprawnień administratora
+}
 
 
 @dataclass(frozen=True)
@@ -184,7 +189,7 @@ class Backend(threading.Thread):
     def _spawn(self, name: str, *args: str, password: str = "") -> Engine:
         path = self._log_dir / f"{name}.log"
         stop_signal = StopSignal()
-        env = os.environ | {"PYTHONIOENCODING": "utf-8", "NO_COLOR": "1"} | stop_signal.environment
+        env = os.environ | ENGINE_ENVIRONMENT | stop_signal.environment
         if password:
             env[engine.PASSWORD_VARIABLE] = password
         with path.open("wb") as output:

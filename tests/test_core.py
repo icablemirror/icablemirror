@@ -162,6 +162,17 @@ class EngineTest(unittest.TestCase):
             self.assertEqual(engine.arguments(["serve-web"]), ["serve-web", "--password=tajne"])
             self.assertNotIn(engine.PASSWORD_VARIABLE, os.environ)
 
+    def test_library_works_with_the_driver_replaced(self):
+        """Gotowy program zawiera stubs zamiast pytun_pmd3, więc biblioteka musi się z nim zaimportować."""
+        root = Path(__file__).parents[1]
+        code = "import pymobiledevice3.remote.userspace_tunnel, pytun_pmd3; print(pytun_pmd3.__file__)"
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=root, env=os.environ | {"PYTHONPATH": str(root / "stubs")},
+            capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("stubs", result.stdout)
+
 
 class SettingsTest(unittest.TestCase):
     def test_round_trip_and_damaged_file(self):
