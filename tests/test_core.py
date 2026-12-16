@@ -6,14 +6,16 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import pygame
 from pymobiledevice3.lockdown import UsbmuxLockdownClient
 from pymobiledevice3.services.amfi import AmfiService
 
-from icablemirror import audio, backend, diagnostics
-from icablemirror.clipboard import parse
+from icablemirror import audio, backend, diagnostics, engine, screenshot
+from icablemirror.app import App
+from icablemirror.clipboard import Result, parse
 from icablemirror.geometry import HID_MAX, effective_rotation, fit, snap, to_touch
 from icablemirror.i18n import ENGLISH
 from icablemirror.settings import Settings
@@ -77,6 +79,53 @@ class ToolbarTest(unittest.TestCase):
             boxes = [box for _, box in self.bar.layout(width)]
             self.assertGreaterEqual(boxes[0].left, 0)
             self.assertLessEqual(boxes[-1].right, width)
+
+
+class ResilienceTest(unittest.TestCase):
+    """Odmowa ze strony Windows kończy się komunikatem, a nie zamknięciem programu."""
+
+    def test_busy_windows_clipboard(self):
+        app = SimpleNamespace(_clipboard=mock.Mock(), _notify=mock.Mock())
+        app._clipboard.poll.return_value = Result("skopiowano", "tekst")
+        with mock.patch("pygame.scrap.put_text", side_effect=pygame.error("zajęty")), self.assertLogs("icablemirror"):
+            App._receive_clipboard(app)
+        app._notify.assert_called_once()
+        self.assertNotEqual(app._notify.call_args[0][0], "skopiowano")
+
+    def test_blocked_store(self):
+        app = SimpleNamespace(_notify=mock.Mock())
+        with mock.patch("os.startfile", side_effect=OSError("zablokowane")), self.assertLogs("icablemirror"):
+            App._open(app, diagnostics.STORE_PAGE)
+        app._notify.assert_called_once()
+
+    def test_screenshot_without_write_access(self):
+        notify = mock.Mock()
+        with mock.patch.object(screenshot, "pictures_folder", side_effect=OSError("brak dostępu")):
+            with self.assertLogs("icablemirror"):
+                screenshot.Screenshots(notify)._save(mock.Mock(), 0)
+        notify.assert_called_once()
+
+    def test_png_keeps_every_pixel(self):
+        surface = pygame.Surface((5, 3), depth=24)
+        surface.fill((10, 200, 30))
+        surface.set_at((4, 1), (250, 5, 90))
+        saved = pygame.image.load(io.BytesIO(screenshot.to_png(surface)))
+        self.assertEqual(pygame.image.tobytes(saved, "RGB"), pygame.image.tobytes(surface, "RGB"))
+
+    def test_pictures_folder_comes_from_windows(self):
+        self.assertTrue(screenshot.pictures_folder().is_absolute())
+
+
+class EngineTest(unittest.TestCase):
+    def test_password_is_not_in_the_command_line(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(backend.subprocess, "Popen") as popen:
+            supervisor = backend.Backend(Path(folder))
+            supervisor._job = mock.Mock()
+            supervisor._spawn("stream", "serve-web", password="tajne")
+        self.assertNotIn("tajne", " ".join(popen.call_args[0][0]))
+        with mock.patch.dict(os.environ, popen.call_args[1]["env"]):
+            self.assertEqual(engine.arguments(["serve-web"]), ["serve-web", "--password=tajne"])
+            self.assertNotIn(engine.PASSWORD_VARIABLE, os.environ)
 
 
 class SettingsTest(unittest.TestCase):
@@ -192,9 +241,9 @@ class StopSignalTest(unittest.TestCase):
     ENGINE = """
 import asyncio, sys
 from unittest import mock
-import pymobiledevice3.__main__ as engine
+import pymobiledevice3.__main__ as cli
 from pymobiledevice3.cli.cli_common import async_command
-from icablemirror.__main__ import run_engine
+from icablemirror import engine
 
 @async_command
 async def serve():
@@ -206,8 +255,8 @@ async def serve():
         print("cleaned", flush=True)
 
 sys.argv = ["icablemirror", "--engine"]
-with mock.patch.object(engine, "main", serve):
-    run_engine()
+with mock.patch.object(cli, "main", serve):
+    engine.run()
 """
 
     def test_child_cleans_up_after_signal(self):

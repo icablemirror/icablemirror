@@ -12,6 +12,7 @@ Copy-Item (Join-Path $root 'LICENSE') (Join-Path $files 'LICENSE.txt')
 Copy-Item (Join-Path $PSScriptRoot 'fonts') $out -Recurse
 
 $sources = 'icablemirror', 'tests', 'tools', 'site', 'package', 'README.md', 'README.pl.md', 'LICENSE', 'requirements.txt', 'requirements-build.txt',
+    'requirements.lock', 'requirements-build.lock', '.github',
     'iCableMirror.spec', 'install.bat', 'build.bat', 'iCableMirror.bat', '.gitignore'
 $version = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'icablemirror\__init__.py')), '__version__ = "(.+?)"').Groups[1].Value
 $staging = Join-Path ([IO.Path]::GetTempPath()) ('iCableMirror-' + [guid]::NewGuid())

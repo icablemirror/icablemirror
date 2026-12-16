@@ -11,7 +11,6 @@ import re
 import secrets
 import socket
 import subprocess
-import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -21,6 +20,7 @@ from pymobiledevice3.lockdown import create_using_usbmux
 from pymobiledevice3.services.amfi import AmfiService
 from pymobiledevice3.usbmux import list_devices
 
+from . import engine
 from .diagnostics import diagnose
 from .i18n import tr
 from .stopsignal import StopSignal
@@ -165,17 +165,14 @@ class Backend(threading.Thread):
             return []
         return [d.serial for d in devices if d.connection_type == "USB"]
 
-    def _spawn(self, name: str, *args: str) -> tuple[subprocess.Popen, Path]:
+    def _spawn(self, name: str, *args: str, password: str = "") -> tuple[subprocess.Popen, Path]:
         path = self._log_dir / f"{name}.log"
-        if getattr(sys, "frozen", False):
-            command = [sys.executable, "--engine", *args]
-        else:
-            # Aplikacja działa pod pythonw, a proces potomny potrzebuje zwykłego wyjścia.
-            command = [str(Path(sys.executable).with_name("python.exe")), "-m", "icablemirror", "--engine", *args]
         env = os.environ | {"PYTHONIOENCODING": "utf-8", "NO_COLOR": "1"} | self._stop_signal.environment
+        if password:
+            env[engine.PASSWORD_VARIABLE] = password
         with path.open("wb") as output:
             process = subprocess.Popen(
-                command,
+                engine.command(*args),
                 stdin=subprocess.DEVNULL,
                 stdout=output,
                 stderr=subprocess.STDOUT,
@@ -212,7 +209,7 @@ class Backend(threading.Thread):
         endpoint = Endpoint(port, secrets.token_urlsafe(24))
         process, path = self._spawn(
             "stream", "developer", "core-device", "display", "serve-web",
-            "--udid", udid, "--http-port", str(port), f"--password={endpoint.password}",
+            "--udid", udid, "--http-port", str(port), password=endpoint.password,
         )
         try:
             while process.poll() is None and not self._halt.is_set():

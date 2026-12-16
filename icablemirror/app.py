@@ -1,12 +1,12 @@
-"""Okno aplikacji."""
+"""Główna pętla: łączy okno, obraz, dźwięk i sterowanie."""
 
 from __future__ import annotations
 
 import ctypes
 import logging
 import os
+import queue
 import time
-from ctypes import wintypes
 from pathlib import Path
 
 import pygame
@@ -17,22 +17,21 @@ from .audio import AudioClient
 from .backend import Backend
 from .clipboard import PhoneClipboard
 from .control import Control
-from .geometry import effective_rotation, fit, snap, to_touch
+from .geometry import effective_rotation, fit, to_touch
 from .i18n import tr
+from .render import draw_notice, draw_status, to_surface
+from .screenshot import Screenshots
 from .settings import Settings
 from .toolbar import Button, Toolbar
 from .video import VideoClient
 from .wheel import Wheel
+from .window import PhoneWindow
 
 log = logging.getLogger(__name__)
 
 TITLE = "iPhone"
 BACKGROUND = (12, 13, 16)
-TEXT = (225, 228, 234)
-NOTICE = (20, 67, 220)
 NOTICE_SECONDS = 2.5
-MINIMUM_SIZE = (180, 180)
-DEFAULT_ASPECT = 1170 / 2532
 HID_KEYS = range(4, 232)  # kody klawiszy SDL są zgodne z USB HID
 LEFT_CTRL, LEFT_ALT, RIGHT_ALT = 224, 226, 230
 BUTTON_SHORTCUTS = {
@@ -45,46 +44,6 @@ BUTTON_SHORTCUTS = {
 }
 
 
-class _MonitorInfo(ctypes.Structure):
-    _fields_ = [
-        ("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD),
-    ]
-
-
-_user = ctypes.WinDLL("user32")
-_user.MonitorFromWindow.restype = wintypes.HMONITOR
-_user.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
-_user.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(_MonitorInfo)]
-_user.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
-_user.MonitorFromPoint.restype = wintypes.HMONITOR
-_user.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
-_user.GetDpiForWindow.argtypes = _user.IsZoomed.argtypes = _user.IsIconic.argtypes = [wintypes.HWND]
-
-
-def on_screen(position: tuple[int, int], width: int) -> bool:
-    """Czy środek paska tytułu trafia na podłączony monitor."""
-    return bool(_user.MonitorFromPoint(wintypes.POINT(position[0] + width // 2, position[1]), 0))
-
-
-def work_area(window: int) -> wintypes.RECT:
-    """Obszar monitora, na którym jest okno, bez paska zadań."""
-    info = _MonitorInfo(cbSize=ctypes.sizeof(_MonitorInfo))
-    nearest = 2
-    _user.GetMonitorInfoW(_user.MonitorFromWindow(window, nearest), ctypes.byref(info))
-    return info.rcWork
-
-
-def to_surface(scaler: VideoReformatter, frame, size: tuple[int, int], rotation: int) -> pygame.Surface:
-    """Klatka wideo jako powierzchnia; `size` dotyczy obrazu przed obrotem.
-
-    Wspólny `scaler` zachowuje przygotowane filtry między klatkami.
-    """
-    image = scaler.reformat(frame, *size, format="rgb24", interpolation="BILINEAR", threads=1)
-    plane = image.planes[0]
-    surface = pygame.image.frombuffer(bytes(plane), size, "RGB", plane.line_size)
-    return pygame.transform.rotate(surface, -rotation) if rotation else surface
-
-
 class App:
     def __init__(self, log_dir: Path) -> None:
         ctypes.windll.shcore.SetProcessDpiAwareness(2)
@@ -92,9 +51,9 @@ class App:
         pygame.init()
         self._settings_path = log_dir / "settings.json"
         self._settings = Settings.load(self._settings_path)
-        self._window = self._open_window()
-        self._toolbar = Toolbar(_user.GetDpiForWindow(self._window.handle) / 96)
-        self._window.minimum_size = MINIMUM_SIZE[0], MINIMUM_SIZE[1] + self._toolbar.height
+        self._window = PhoneWindow(TITLE, self._settings)
+        self._toolbar = Toolbar(self._window.scale)
+        self._window.reserve_top(self._toolbar.height)
         instance.mark(self._window.handle)
         self._font = pygame.font.SysFont("segoeui", 20)
         self._backend = Backend(log_dir)
@@ -104,6 +63,8 @@ class App:
         self._scaler = VideoReformatter()
         self._audio = AudioClient(lambda: self._backend.endpoint, self._settings.sound)
         self._clipboard = PhoneClipboard(lambda: self._backend.endpoint)
+        self._messages: queue.SimpleQueue[str] = queue.SimpleQueue()  # komunikaty z wątków w tle
+        self._screenshots = Screenshots(self._messages.put)
         self._notice = ""
         self._notice_until = 0.0
         self._running = True
@@ -117,23 +78,9 @@ class App:
         self._point = (0, 0)
         self._pending = False
         self._held: set[int] = set()
-        self._fullscreen = False
         self._resized = False
         self._shown = 0
         self._shown_sequence: object = None
-        self._normal_size = self._window.size  # ostatni rozmiar obrazu ustalony przez program
-        self._resize(self._normal_size)  # okno otwarto bez miejsca na pasek
-
-    def _open_window(self) -> pygame.Window:
-        desktop = pygame.display.get_desktop_sizes()[0]
-        height = min(self._settings.height or int(desktop[1] * 0.85), int(desktop[1] * 0.95))
-        size = (int(height * DEFAULT_ASPECT), height)
-        position = self._settings.position
-        if position is None or not on_screen(position, size[0]):
-            position = pygame.WINDOWPOS_CENTERED
-        window = pygame.Window(TITLE, size, position, resizable=True, always_on_top=self._settings.on_top)
-        window.set_icon(pygame.image.load(Path(__file__).with_name("icon.png")))
-        return window
 
     def run(self) -> None:
         for worker in (self._backend, self._video, self._audio, self._control):
@@ -149,18 +96,19 @@ class App:
                     self._pending = False
                 self._wheel.update()
                 self._receive_clipboard()
-                minimized = self._minimized
+                self._receive_messages()
+                minimized = self._window.minimized
                 if not minimized:
                     self._fit_window()
                     self._draw()
                 elapsed = time.monotonic() - measured
                 if elapsed >= 1:
                     fps = f"  {self._shown / elapsed:.0f} fps" if self._live else ""
-                    self._window.title = TITLE + fps
+                    self._window.set_title(TITLE + fps)
                     measured, self._shown = time.monotonic(), 0
                 clock.tick(20 if minimized else 120)
         finally:
-            self._remember_window()
+            self._window.remember()
             self._settings.save(self._settings_path)
             self._release_all()
             self._control.stop()
@@ -188,13 +136,13 @@ class App:
         screen = self._window.get_surface()
         screen.fill(BACKGROUND)
         if frame is None:
-            self._draw_status(screen, status)
+            draw_status(screen, self._font, status)
         else:
             screen = self._draw_frame(frame)
             self._shown += sequence != self._shown_sequence
             self._shown_sequence = sequence
         if notice:
-            self._draw_notice(screen, notice)
+            draw_notice(screen, self._font, notice)
         self._toolbar.draw(screen, self._live, active)
         self._window.flip()
 
@@ -204,38 +152,16 @@ class App:
         size = (frame.height, frame.width) if sideways else (frame.width, frame.height)
         if (size[0] > size[1]) != self._landscape:
             self._landscape = not self._landscape
-            self._turn_window()
+            self._window.turn()
         self._rotation = rotation
         self._content = size
         screen = self._window.get_surface()
         screen.fill(BACKGROUND)
-        x, y, w, h = fit(self._view, size)
+        x, y, w, h = fit(self._window.view, size)
         y += self._toolbar.height
         self._rect = x, y, w, h
         screen.blit(to_surface(self._scaler, frame, (h, w) if sideways else (w, h), rotation), (x, y))
         return screen
-
-    def _draw_notice(self, screen: pygame.Surface, text: str) -> None:
-        label = self._font.render(text, True, (255, 255, 255))
-        width, height = screen.get_size()
-        box = label.get_rect(center=(width // 2, height - 70)).inflate(36, 20)
-        pygame.draw.rect(screen, NOTICE, box, border_radius=box.height // 2)
-        screen.blit(label, label.get_rect(center=box.center))
-
-    def _draw_status(self, screen: pygame.Surface, text: str) -> None:
-        width, height = screen.get_size()
-        lines = [""]
-        for word in text.split():
-            candidate = f"{lines[-1]} {word}".strip()
-            if lines[-1] and self._font.size(candidate)[0] > width * 0.85:
-                lines.append(word)
-            else:
-                lines[-1] = candidate
-        spacing = self._font.get_linesize()
-        top = (height - len(lines) * spacing) // 2
-        for index, line in enumerate(lines):
-            label = self._font.render(line, True, TEXT)
-            screen.blit(label, ((width - label.get_width()) // 2, top + index * spacing))
 
     # Wejście
 
@@ -269,7 +195,7 @@ class App:
 
     @property
     def _active_buttons(self) -> set[str]:
-        states = {"sound": self._settings.sound, "on_top": self._settings.on_top, "fullscreen": self._fullscreen}
+        states = {"sound": self._settings.sound, "on_top": self._settings.on_top, "fullscreen": self._window.fullscreen}
         return {name for name, on in states.items() if on}
 
     def _click(self, button: Button) -> None:
@@ -323,7 +249,7 @@ class App:
             self._shortcut(event.key)
         elif not self._live:
             if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and self._backend.action:
-                os.startfile(self._backend.action)
+                self._open(self._backend.action)
         elif event.scancode in HID_KEYS:
             self._held.add(event.scancode)
             self._send_keys()
@@ -347,9 +273,25 @@ class App:
     def _receive_clipboard(self) -> None:
         if (result := self._clipboard.poll()) is None:
             return
+        message = result.message
         if result.text is not None:
-            pygame.scrap.put_text(result.text)
-        self._notify(result.message)
+            try:
+                pygame.scrap.put_text(result.text)
+            except pygame.error as exc:  # schowek trzyma akurat inny program
+                log.warning("schowek Windows: %s", exc)
+                message = tr("Schowek Windows jest zajęty, spróbuj ponownie")
+        self._notify(message)
+
+    def _receive_messages(self) -> None:
+        while not self._messages.empty():
+            self._notify(self._messages.get())
+
+    def _open(self, address: str) -> None:
+        try:
+            os.startfile(address)
+        except OSError as exc:  # np. Microsoft Store wyłączony przez administratora
+            log.warning("nie otwarto %s: %s", address, exc)
+            self._notify(tr("Windows nie pozwolił otworzyć tej aplikacji"))
 
     def _send_keys(self) -> None:
         usages = set(self._held)
@@ -371,74 +313,15 @@ class App:
 
     # Okno
 
-    @property
-    def _minimized(self) -> bool:
-        return bool(_user.IsIconic(self._window.handle))
-
-    @property
-    def _view(self) -> tuple[int, int]:
-        """Miejsce na obraz: okno bez paska przycisków."""
-        width, height = self._window.size
-        return width, max(1, height - self._toolbar.height)
-
-    @property
-    def _floating(self) -> bool:
-        """Zwykłe okno, którego rozmiar wolno zmieniać."""
-        return not (self._fullscreen or self._minimized or _user.IsZoomed(self._window.handle))
-
-    def _resize(self, size: tuple[int, int]) -> None:
-        """Zmienia rozmiar obrazu i pilnuje, żeby całe okno zostało na swoim monitorze."""
-        area, frame = work_area(self._window.handle), wintypes.RECT()
-        _user.GetWindowRect(self._window.handle, ctypes.byref(frame))
-        view = self._view
-        extra_w = frame.right - frame.left - view[0]  # ramka, pasek tytułu i pasek przycisków
-        extra_h = frame.bottom - frame.top - view[1]
-        room = area.right - area.left - extra_w, area.bottom - area.top - extra_h
-        scale = min(1, room[0] / size[0], room[1] / size[1])
-        width, height = self._normal_size = int(size[0] * scale), int(size[1] * scale)
-        self._window.size = width, height + self._toolbar.height
-        _user.GetWindowRect(self._window.handle, ctypes.byref(frame))
-        x, y = self._window.position
-        left = min(0, area.right - frame.right) or max(0, area.left - frame.left)
-        up = min(0, area.bottom - frame.bottom) or max(0, area.top - frame.top)
-        if left or up:
-            self._window.position = x + left, y + up
-
-    def _turn_window(self) -> None:
-        """Obraca okno razem z telefonem, a na pełnym ekranie zapamiętuje obrót na później."""
-        turned = self._normal_size[::-1]
-        if self._floating:
-            self._resize(turned)
-        else:
-            self._normal_size = turned
-
     def _fit_window(self) -> None:
-        """Po zmianie rozmiaru przez użytkownika dopasowuje okno do obrazu, żeby nie było czarnych pasów."""
-        if not self._resized:
-            return
-        self._resized = False
-        if self._live and self._floating:
-            size = snap(self._view, self._normal_size, self._content)
-            if size != self._view:
-                self._resize(size)
-            self._normal_size = self._view
-
-    def _remember_window(self) -> None:
-        if self._floating:
-            self._settings.position = tuple(self._window.position)
-            self._settings.height = max(self._view)
+        if self._resized:
+            self._resized = False
+            if self._live:
+                self._window.fit_to(self._content)
 
     def _toggle_fullscreen(self) -> None:
         self._release_all()
-        if self._fullscreen:
-            self._window.set_windowed()
-            self._fullscreen = False
-            if self._floating:
-                self._resize(self._normal_size)
-        else:
-            self._remember_window()
-            self._window.set_fullscreen(desktop=True)
-            self._fullscreen = True
+        self._window.toggle_fullscreen()
         self._drawn = None
 
     def _toggle_on_top(self) -> None:
@@ -454,12 +337,5 @@ class App:
 
     def _screenshot(self) -> None:
         _, frame = self._video.latest()
-        if frame is None:
-            return
-        folder = Path(os.environ["USERPROFILE"]) / "Pictures" / "iCableMirror"
-        folder.mkdir(parents=True, exist_ok=True)
-        size = (frame.width, frame.height)
-        surface = to_surface(VideoReformatter(), frame, size, effective_rotation(size, self._video.rotation))
-        pygame.image.save(surface, folder / time.strftime("iPhone_%Y-%m-%d_%H-%M-%S.png"))
-        log.info("zapisano zrzut ekranu")
-        self._notify(tr("Zapisano w folderze Obrazy"))
+        if frame is not None:
+            self._screenshots.take(frame, self._video.rotation)
